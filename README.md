@@ -16,6 +16,12 @@ Choose an effect, then open **WLED** beside the effect picker. Browsing only pre
 
 The bridge accepts a full matrix or adjacent full-height segments and an optional star immediately after it. Native effects run separately on each tree segment. Stream preview spans all sections as one canvas and overrides segment switches until you stop streaming. It uses WLED’s existing panel map. Realtime input must be enabled with brightness override and main-segment-only disabled, zero offset, and DMX start address 1. Run `node scripts/check-wled-output.js` with Chrome installed to exercise the UI against a mock device.
 
+## Draw on the tree
+
+Select **Draw** to paint the 3D tree or its unwrapped 24 × 50 grid. The lighter 12 columns face the audience. Turn the view by dragging the background or selecting the orbit tool. The brush and eraser work at 1, 3 and 5 pixels. Undo and redo operate on whole strokes, including Clear. **Done** leaves the drawing displayed. Reopen it with **Draw** or select **My drawing** in the effect picker. The current drawing is saved in this browser.
+
+Choose **WLED → Stream preview** to show edits on the installation as you drag. If already live, Draw immediately selects the saved canvas, which starts blank. The star stays warm white. The drawing uses the +10 strand alignment and scales to other matrix resolutions.
+
 ## Printable frame
 
 **Print frame kit** uses the current tree dimensions and measured hardware. **Download cut sheet** gives the number of 10-foot EMT sticks, grouped fractional-inch cuts, and the cuts for each stick. Each kit ZIP is named for its height, diameters, wrap, run count, pitch and optional star size. It includes the current render, fitting close-ups, joint cross-sections, CUT-SHEET.txt, assembly guide, base plan, configuration and printable STLs. The stock plan assumes a 1/8-inch kerf and calls out any single-piece mast that needs longer stock.

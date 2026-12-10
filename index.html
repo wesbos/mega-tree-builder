@@ -17,6 +17,25 @@
         <div id="canvas"></div>
       </div>
       <h1 class="brand glass"><span class="brandmark" aria-hidden="true"></span>Mega Tree</h1>
+      <button type="button" class="glass" id="draw-open" aria-pressed="false" aria-controls="draw-editor"><i data-lucide="paintbrush"></i>Draw</button>
+      <aside class="glass" id="draw-editor" aria-label="Pixel editor" hidden>
+        <div class="settings-head"><h2>Pixel editor</h2><button id="draw-done">Done</button></div>
+        <div id="draw-palette" aria-label="Paint colors"><input type="color" id="draw-color" aria-label="Custom paint color"></div>
+        <div class="draw-actions">
+          <button data-pen="brush" aria-label="Brush" title="Brush"><i data-lucide="paintbrush"></i></button>
+          <button data-pen="erase" aria-label="Eraser" title="Eraser"><i data-lucide="eraser"></i></button>
+          <button data-pen="orbit" aria-label="Rotate view" title="Rotate view"><i data-lucide="orbit"></i></button>
+          <select id="draw-size" aria-label="Brush size"><option value="1">1 px</option><option value="3">3 px</option><option value="5">5 px</option></select>
+          <button id="draw-undo" aria-label="Undo" title="Undo"><i data-lucide="undo-2"></i></button>
+          <button id="draw-redo" aria-label="Redo" title="Redo"><i data-lucide="redo-2"></i></button>
+        </div>
+        <p id="draw-tip"></p>
+        <details id="draw-map" open>
+          <summary>24 × 50 grid <span>Front in the middle</span></summary>
+          <canvas id="draw-grid" aria-label="Draw on the unwrapped LED grid"></canvas>
+        </details>
+        <div class="settings-head"><span id="draw-save" role="status">Autosaves locally</span><button id="draw-clear">Clear</button></div>
+      </aside>
       <nav class="tools glass" aria-label="Studio tools">
         <button type="button" id="fit" aria-label="Fit tree to view" data-tooltip="Fit tree to view"><i data-lucide="scan"></i></button>
         <button type="button" id="view-panel-open" aria-label="View options" data-tooltip="View options" popovertarget="view-panel"><i data-lucide="eye"></i></button>

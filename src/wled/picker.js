@@ -1,5 +1,6 @@
 import '@ui-sdk/web/combobox'
 import { createAgent, registerTools } from '@ui-sdk/web/agent'
+import { drawingId } from './drawing.js'
 import { treeLookSimulation } from './tree-looks.js'
 
 function sampleThumbnail(pattern, time, character) {
@@ -39,7 +40,10 @@ export function mountPicker(effects, { choose, audition }) {
     item.setAttribute('label', name)
     item.setAttribute('keywords', theme ? [category, '8bit pixel art', theme, keywords].join(' ') : category)
     if (theme) item.classList.add('sprite-card')
-    if (previewMs !== undefined) {
+    if (id === drawingId) {
+      item.style.setProperty('--thumb', 'linear-gradient(120deg,#d32668,#6a45c0,#00a597)')
+      item.style.setProperty('--thumb-size', '100% 100%')
+    } else if (previewMs !== undefined) {
       item.style.setProperty('--thumb', sampleThumbnail(pattern, previewMs, !!theme))
       item.style.setProperty('--thumb-size', '100% 100%')
     } else {

@@ -23,7 +23,7 @@ export function createPlayer(onError) {
   function start(settings, strands, rows, skip, draw) {
     stop()
     if (!settings) return
-    const layout = samplingLayout(strands, rows)
+    const layout = settings.drawing || samplingLayout(strands, rows)
     let offsets, latest, shift = settings.shift || 0
     redraw = value => {
       shift = value
@@ -34,6 +34,12 @@ export function createPlayer(onError) {
       offsets ??= frameOffsets(strands, rows, skip, layout, data.matrix,
         previewShift(settings.id, shift, strands, settings.angle))
       draw(data.rgb, offsets)
+    }
+    if (settings.drawing) {
+      latest = { matrix: true, rgb: settings.drawing.rgb }
+      redraw = () => paint(latest)
+      redraw()
+      return
     }
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
     worker.onerror = event => {
@@ -55,7 +61,7 @@ export function createPlayer(onError) {
     worker.postMessage({ time: 0, settings: { ...settings, ...layout } })
     if (!paused) raf = requestAnimationFrame(tick)
   }
-  return { start, stop, rotate(shift) { redraw?.(shift) }, pause(value) {
+  return { start, stop, rotate(shift) { redraw?.(shift) }, refreshDrawing() { if (!worker) redraw?.() }, pause(value) {
     paused = value
     cancelAnimationFrame(raf)
     last = 0

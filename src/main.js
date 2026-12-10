@@ -2,6 +2,8 @@ import '@w3c/webmcp-polyfill/auto'
 import { registerTreeTools } from './webmcp.js'
 import { GifReader } from 'omggif'
 import { installTooltips } from './tooltips.js'
+import { mountDrawing } from './draw-editor.js'
+import { drawingId } from './wled/drawing.js'
 import { mountPicker } from './wled/picker.js'
 import { effects, isArtwork, frontOffset } from './wled/catalog.js'
 import { readLyricTiming } from './wled/monster.js'
@@ -13,6 +15,7 @@ import {
   Eye,
   ChevronsUpDown,
   Sparkles,
+  Paintbrush, Eraser, Orbit, Undo2, Redo2,
   Snowflake,
   Music2,
   Sun,
@@ -49,6 +52,7 @@ const icons = {
   Eye,
   ChevronsUpDown,
   Sparkles,
+  Paintbrush, Eraser, Orbit, Undo2, Redo2,
   Snowflake,
   Music2,
   Sun,
@@ -257,7 +261,9 @@ function showRotation() {
 let staticPattern = pattern
 if (saved?.pattern === 'wled' && effectId !== null) pattern = 'wled'
 
+const editor = mountDrawing({ choose: chooseEffect, preview: () => preview, wrap: () => params.angle === 360 })
 function effectSettings(id) {
+  if (id === drawingId) return { id, drawing: editor.drawing, shift: frontOffset }
   return { id, text: $('effect-text').value, gif: id === 53 ? imageBytes : undefined, cues: [-8, -11].includes(id) ? lyricCues : undefined, shift: artworkOffset(id) }
 }
 let auditionId = null
@@ -291,17 +297,19 @@ function selectLighting() {
   output?.update()
   audition(null)
   const effect = pattern === 'wled' && effects.find(fx => fx.id === effectId)
+  if (effect?.id !== drawingId) editor.close()
   syncPicker(effect ? effect.id : null)
-  $('effect-playback').hidden = !effect
+  $('effect-playback').hidden = !effect || effect.id === drawingId
   $('effect-pause').disabled = !effect
   showPlaybackState()
   $('effect-text-row').hidden = !effect || effect.id !== 122
   $('effect-file-row').hidden = !effect || effect.id !== 53
   $('lyric-row').hidden = !effect || ![-8, -11].includes(effect.id)
-  $('artwork-row').hidden = !isArtwork(effect?.id)
+  $('artwork-row').hidden = !isArtwork(effect?.id) || effect?.id === drawingId
   showRotation()
   $('face-demo').hidden = !lyricCues
   const notes = {
+    [drawingId]: output ? 'Draw to edit · Use WLED to control streaming' : 'Draw to edit',
     [-11]: lyricCues ? lyricCues.length + (lyricCues.length === 1 ? ' mouth cue' : ' mouth cues') + ' · looping' : 'Silent demo · add xLights mouth cues',
     53: imageBytes ? '' : 'Sample GIF',
     77: 'DNA source segment',

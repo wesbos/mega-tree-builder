@@ -1,3 +1,4 @@
+import { drawingPixels } from './drawing.js'
 import { isNative, liveFrame } from './output.js'
 
 async function request(path = '', body) {
@@ -39,6 +40,11 @@ export function mountController(selection) {
     el('stop').hidden = !live
     for (const id of ['refresh', 'star', 'send', 'stream']) el(id).disabled = busy
     el('refresh').hidden = live
+    if (settings.drawing) {
+      el('help').textContent = live ? 'Your strokes are live. Keep this tab open. Stop to resume the previous WLED effect.' :
+        device ? 'Stream preview sends your drawing as you paint. The star stays warm white.' : ''
+      return
+    }
     el('help').textContent = live ? 'Choose an effect or use the playback buttons to update the tree. Hover to preview here. Keep this tab open.' :
       !device ? '' :
       (native ? 'Send runs on WLED and turns it on at its saved brightness. ' : '') +
@@ -95,7 +101,17 @@ export function mountController(selection) {
       if (session !== stream) return
       const look = session.look
       const now = performance.now()
-      if (rendering !== look) {
+      const drawing = look.settings.drawing
+      if (drawing) {
+        // Read the newest stroke at the existing DDP cadence. No worker restarts
+        // or extra HTTP requests per pointer event, even during fast drags.
+        rendering = look
+        if (look.revision !== drawing.revision) {
+          look.frame = liveFrame(device, drawingPixels(drawing, w, h), true, look.settings.shift)
+          look.revision = drawing.revision
+        }
+        send(look)
+      } else if (rendering !== look) {
         rendering = look
         look.time = 0
         look.last = now

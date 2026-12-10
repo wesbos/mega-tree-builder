@@ -33,7 +33,7 @@ export function createPreview(container, personEnabled, onEffectError) {
   const player = createPlayer(onEffectError)
   const samplePlayer = createPlayer(onEffectError)
   const linear = Float32Array.from({ length: 256 }, (_, i) => new T.Color(i / 255, 0, 0).convertSRGBToLinear().r)
-  let effectSettings, sampleSettings, playOnTree, auditionOnTree, paused = false
+  let effectSettings, sampleSettings, playOnTree, auditionOnTree, pickPixel, paused = false
   const renderer = new T.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance',
@@ -620,6 +620,43 @@ export function createPreview(container, personEnabled, onEffectError) {
           wires.setMatrixAt(wire++, matrix.compose(pos, rot, scale))
       }
     }
+    // Project the actual lamp centers, including any offsets in the printed frame.
+    // Reject rear-facing strips before picking so the brush never paints through.
+    const runRows = Math.ceil(m.perStrand / skip)
+    const pos = vec(), normal = vec(), view = vec()
+    const matrixAt = new T.Matrix4()
+    const strands = p.strands
+    pickPixel = (clientX, clientY, width, height) => {
+      if (inspection) return null
+      const rect = renderer.domElement.getBoundingClientRect()
+      const px = clientX - rect.left, py = clientY - rect.top
+      camera.updateMatrixWorld()
+      let best = Infinity, hit = null
+      for (let s = 0; s < strands; s++) {
+        lamps.getMatrixAt(s * runRows, matrixAt)
+        pos.setFromMatrixPosition(matrixAt)
+        normal.setFromMatrixColumn(matrixAt, 2)
+        if (view.subVectors(camera.position, pos).dot(normal) <= 0) continue
+        for (let j = 0; j < runRows; j++) {
+          pos.fromArray(glowPositions, 3 * (s * runRows + j))
+          const radius = Math.hypot(pos.x, pos.z)
+          const distance = pos.distanceTo(camera.position)
+          pos.project(camera)
+          if (pos.z < -1 || pos.z > 1) continue
+          const dx = (pos.x + 1) * rect.width / 2 - px
+          const dy = (1 - pos.y) * rect.height / 2 - py
+          const score = dx * dx + dy * dy
+          if (score >= best) continue
+          const screenScale = rect.height * camera.projectionMatrix.elements[5] / (2 * distance)
+          const gap = Math.abs(strandAngle(p, 1) - strandAngle(p, 0)) * radius
+          const tolerance = Math.max(9, .58 * screenScale * Math.hypot(gap, pitch * skip))
+          if (score > tolerance * tolerance) continue
+          best = score
+          hit = { x: Math.floor(s * width / strands), y: Math.floor((m.perStrand - 1 - j * skip) * height / m.perStrand) }
+        }
+      }
+      return hit
+    }
     if (assembly && p.star) {
       for (const [x, y] of assembly.l.star.lights)
         lamp(
@@ -781,6 +818,8 @@ export function createPreview(container, personEnabled, onEffectError) {
       sampleSettings = settings
       auditionOnTree?.()
     },
+    pickPixel(...args) { return pickPixel?.(...args) },
+    refreshDrawing() { player.refreshDrawing() },
     rotateArtwork(shift) {
       if (effectSettings) effectSettings.shift = shift
       player.rotate(shift)

@@ -1,4 +1,5 @@
 // Effect IDs, labels and defaults from WLED v16.0.1, wled00/FX.cpp setupEffectData().
+import { drawingId } from './drawing.js'
 import { treeLooks } from './tree-looks.js'
 import registry from './catalog.json' with { type: 'json' }
 
@@ -10,10 +11,11 @@ export const effects = registry.map(([id, metadata]) => {
     return [key, Number(value)]
   }))
   return { id, name, settings, audio: /[fv]/.test(flags) }
-}).concat(treeLooks)
+}).concat(treeLooks, { id: drawingId, name: 'My drawing', artwork: true })
 
 // Faces, images, lettering and figurative effects have a viewing direction.
 const artwork = new Set([
+  drawingId,
   ...treeLooks.filter(look => look.artwork).map(look => look.id),
   -8, -11, // singing faces
   53, 122, // GIF and scrolling text

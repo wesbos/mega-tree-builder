@@ -128,6 +128,42 @@ try {
   await click('effect-next')
   assert.equal(await page.locator('#effect-trigger-label').textContent(), 'Pip the Penguin')
   assert.equal(await page.locator('#face-offset').textContent(), '+10')
+  await click('draw-open')
+  assert.equal(await page.locator('#effect-trigger-label').textContent(), 'My drawing')
+  const grid = await page.locator('#draw-grid').boundingBox()
+  const at = (x, y) => [grid.x + (x + .5) * grid.width / 24, grid.y + (y + .5) * grid.height / 50]
+  const blank = '000000'.repeat(1200) + 'ffdba5'.repeat(40)
+  assert.equal((await sample()).at(-1), blank)
+  await page.mouse.move(...at(11, 16))
+  await page.mouse.down()
+  await page.mouse.move(...at(11, 25), { steps: 3 })
+  // The stream must update before pointerup. Grid column 11 is physical column 21.
+  const painted = (await sample()).at(-1)
+  const expected = Buffer.from(blank, 'hex')
+  for (let y = 16; y <= 25; y++) expected.write('ff254c', (y * 24 + 21) * 3, 3, 'hex')
+  assert.equal(painted, expected.toString('hex'))
+  await page.mouse.up()
+  await click('draw-undo')
+  assert.equal((await sample()).at(-1), blank)
+  await click('draw-redo')
+  assert.equal((await sample()).at(-1), painted)
+  await click('draw-clear')
+  assert.equal((await sample()).at(-1), blank)
+  // Paint the visible front of the 3D model on the default desktop viewport.
+  await page.mouse.move(540, 350)
+  await page.mouse.down()
+  await page.mouse.move(540, 420, { steps: 6 })
+  await page.mouse.up()
+  const cone = (await sample()).at(-1)
+  assert.notEqual(cone, blank)
+  assert.equal(cone.slice(7200), blank.slice(7200))
+  for (let i = 0; i < 1200; i++) {
+    if (cone.slice(i * 6, i * 6 + 6) === '000000') continue
+    const strand = (i % 24 + 24 - 10) % 24
+    assert.ok(strand >= 6 && strand < 18, 'A front stroke must not light the rear')
+  }
+  await click('draw-done')
+  assert.equal((await sample()).at(-1), cone)
   assert.equal(starts, 1)
   await click('wled-open')
   await click('wled-stop')
