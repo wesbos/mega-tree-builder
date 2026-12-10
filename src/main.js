@@ -2,6 +2,7 @@ import '@w3c/webmcp-polyfill/auto'
 import { registerTreeTools } from './webmcp.js'
 import { GifReader } from 'omggif'
 import { installTooltips } from './tooltips.js'
+import { mountDesign } from './design.js'
 import { mountDrawing } from './draw-editor.js'
 import { drawingId } from './wled/drawing.js'
 import { mountPicker } from './wled/picker.js'
@@ -44,7 +45,7 @@ import {
   Cable,
   Layers,
 } from 'lucide'
-import { defaults, calculate, compareBuilds } from './model.js'
+import { defaults as sampleKit, installedTree as defaults, restoreBuild, calculate, compareBuilds } from './model.js'
 import { createPreview } from './scene.js'
 
 const $ = (id) => document.getElementById(id)
@@ -93,7 +94,7 @@ let pattern = 'aurora',
 const stateKey = 'treeform-build-v1'
 let saved
 try {
-  saved = JSON.parse(localStorage.getItem(stateKey))
+  saved = restoreBuild(JSON.parse(localStorage.getItem(stateKey)))
 } catch {
   /* Storage is optional. */
 }
@@ -262,6 +263,7 @@ let staticPattern = pattern
 if (saved?.pattern === 'wled' && effectId !== null) pattern = 'wled'
 
 const editor = mountDrawing({ choose: chooseEffect, preview: () => preview, wrap: () => params.angle === 360 })
+if (import.meta.env.DEV || document.querySelector('meta[name="tree-bridge"]')) mountDesign(editor)
 function effectSettings(id) {
   if (id === drawingId) return { id, drawing: editor.drawing, shift: frontOffset }
   return { id, text: $('effect-text').value, gif: id === 53 ? imageBytes : undefined, cues: [-8, -11].includes(id) ? lyricCues : undefined, shift: artworkOffset(id) }
@@ -560,8 +562,18 @@ function showBrightness() {
   $('brightness-value').value = brightness + '%'
   preview?.setBrightness(brightness)
 }
+const brightnessSync = output?.bindBrightness(value => {
+  if (brightness === value) return
+  brightness = value
+  showBrightness()
+})
+if (import.meta.hot) import.meta.hot.dispose(() => brightnessSync?.destroy())
+$('dimmer').onpointerdown = () => brightnessSync?.drag(true)
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  $('dimmer').addEventListener(type, () => brightnessSync?.drag(false))
 $('dimmer').oninput = (e) => {
   brightness = e.target.valueAsNumber
+  if (e.isTrusted) brightnessSync?.change(brightness)
   showBrightness()
   save()
 }
@@ -676,6 +688,7 @@ function save() {
     localStorage.setItem(
       stateKey,
       JSON.stringify({
+        installedSizeVersion: 1,
         params,
         pattern,
         effectId,
@@ -864,7 +877,7 @@ $('export').onclick = () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-document.querySelector('.sample-kit').download = kitFilename(defaults)
+document.querySelector('.sample-kit').download = kitFilename(sampleKit)
 const frameKit = setupFrameDialog(params, () => refresh('frame'), () => {
   if (!preview) throw Error('Enable WebGL 2 to capture your tree.')
   return preview.capture()

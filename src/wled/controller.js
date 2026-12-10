@@ -1,3 +1,4 @@
+import { syncBrightness } from './brightness.js'
 import { drawingPixels } from './drawing.js'
 import { isNative, liveFrame } from './output.js'
 
@@ -189,6 +190,17 @@ export function mountController(selection) {
     tick()
   })
   return {
+    bindBrightness(apply) {
+      return syncBrightness(request, apply, (state, result) => {
+        const label = document.getElementById('brightness-sync')
+        label.textContent = { synced: 'WLED', sending: 'Syncing…', offline: 'Preview only' }[state]
+        label.dataset.state = state
+        if (device && result) {
+          Object.assign(device, result)
+          render()
+        }
+      })
+    },
     update() {
       const look = selection()
       if (!stream) status()

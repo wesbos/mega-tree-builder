@@ -298,3 +298,29 @@ dialog::backdrop { background: #03090683; }
 #my-tree[aria-pressed=true] strong::before { content: '✓ '; color: var(--accent); }
 #my-tree small { grid-column: 1 / -1; }
 #my-tree span, #my-tree small { font-size: 12px; color: var(--muted); }
+
+#brightness-sync { font-size: 11px; color: var(--muted); white-space: nowrap; }
+#brightness-sync[data-state=synced] { color: var(--accent); }
+#brightness-sync[data-state=offline] { color: #ffc4aa; }
+@media (max-width: 820px) {
+  .drawing .dimmer { display: flex; top: calc(var(--top) + 48px); bottom: auto; height: 35px; }
+}
+
+#design-open { top: var(--top); left: calc(var(--left) + 258px); height: 44px; padding: 0 13px;
+  display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; }
+#design-open .lucide { color: var(--accent); }
+#design-dialog { width: min(94vw, 390px); }
+#design-dialog textarea { display: block; width: 100%; margin: 8px 0; resize: vertical; border-radius: 8px;
+  padding: 10px; background: #0a130f; color: inherit; border: 1px solid var(--edge); font: inherit; font-size: 16px; }
+#design-dialog small, #design-status { display: block; margin: 8px 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+#design-preview { display: block; margin: 12px auto; max-height: 32dvh; width: auto; border-radius: 8px; }
+.design-actions { display: flex; gap: 10px; margin-top: 16px; }
+.design-actions button { background: #34493d; border-radius: 9px; flex: 1; padding: 12px; }
+#design-apply { background: var(--accent); color: #12241b; }
+@media (max-width: 820px) {
+  #design-open { left: calc(var(--left) + 87px); top: calc(var(--top) + 51px); height: 36px; padding: 0 9px; }
+  .dimmer input[type=range] { width: clamp(54px, calc(100vw - 310px), 116px); }
+}
+@media (max-width: 370px) {
+  .dimmer label, #design-open .lucide { display: none; }
+}

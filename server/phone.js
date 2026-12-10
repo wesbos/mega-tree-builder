@@ -4,11 +4,13 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { designHandler } from './design.js'
 import { installWled } from './wled.js'
 import { createPlayback } from './playback.js'
 
 const { TREE_HOST: host, TREE_LOGIN: login } = process.env
 if (!host || !login || !/^[a-z0-9.-]+\.ts\.net$/.test(host)) throw Error('Set TREE_HOST and TREE_LOGIN for Tailscale Serve.')
+const design = designHandler('https://' + host)
 const root = fileURLToPath(new URL('../dist-phone/', import.meta.url))
 const files = new Map()
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp',
@@ -33,6 +35,7 @@ const server = createServer((req, res) => {
     return
   }
   const path = req.url.split('?')[0]
+  if (path === '/api/design') return design(req, res)
   if (path === '/api/wled' || path.startsWith('/api/wled/')) {
     req.url = path.slice('/api/wled'.length) || '/'
     return bridge(req, res)

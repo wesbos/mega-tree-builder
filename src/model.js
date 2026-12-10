@@ -21,6 +21,19 @@ export const defaults = {
   tail: 1,
 }
 
+// Keep the downloadable sample kit independent of the installed tree.
+export const installedTree = { ...defaults, height: 47.77, base: 31.85, top: 10, pitch: 1 }
+
+export function restoreBuild(saved) {
+  const keys = ['height', 'base', 'top', 'pitch', 'angle', 'strands', 'pixelsPerString', 'stringsPerRun']
+  if (!saved?.installedSizeVersion && keys.every(key => saved?.params?.[key] === defaults[key])) {
+    const params = { ...saved.params }
+    for (const key of keys) params[key] = installedTree[key]
+    return { ...saved, params }
+  }
+  return saved
+}
+
 export function calculate(p) {
   const length = Math.hypot(p.height, (p.base - p.top) / 2)
   const perStrand = Math.floor(length / p.pitch + 1e-10) + 1

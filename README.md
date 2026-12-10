@@ -10,7 +10,7 @@ Drag to orbit, scroll to zoom, or right-drag to pan. The magnifier switches to a
 
 Run `npm run dev` on the controller’s network. The local Vite server connects to `192.168.1.188` by default. To change it, start with `WLED_IP=192.168.1.123 npm run dev`. The static site has no controller bridge.
 
-Choose an effect, then open **WLED** beside the effect picker. Browsing only previews effects. **Send to tree** starts a matching firmware effect at WLED’s saved brightness. The star stays independent unless you check **Also send to star**. The preview dimmer never changes WLED’s brightness or current limit.
+Choose an effect, then open **WLED** beside the effect picker. Browsing only previews effects. **Send to tree** starts a matching firmware effect at WLED’s saved brightness. The star stays independent unless you check **Also send to star**. The local and private dimmer follows WLED master brightness. Moving it writes brightness to the controller. Zero switches the lights off. The public build has a preview-only dimmer.
 
 **Stream preview** sends the selected look from this tab over DDP (UDP 4048) at up to 20 fps. It renders at the controller’s matrix resolution, with a warm white star. Turn on WLED first and keep the tab active. Choose **Live → Stop streaming** to resume WLED after its realtime timeout. While live, selecting an effect or using Previous and Next changes the physical tree. Hovering only changes the local preview. Pause holds the last streamed frame until you press Play. Text and GIFs stream without uploading files or changing segment names. The singing monster streams like other custom effects.
 
@@ -18,7 +18,9 @@ The bridge accepts a full matrix or adjacent full-height segments and an optiona
 
 ## Private phone app
 
-The installed tree is the default for a fresh browser. Select **Configuration → Presets → My tree** to return to the 94.37 in frame, 62.91 in base, 10 in crown, 24 runs of 50 pixels, and 40-pixel star. Saved builds remain local to each browser.
+Choose **AI** beside **Draw** to describe an original pixel design. The Mac sends only the prompt to OpenAI using the local `.env` key. Each generation uses API credits. Review the result, optionally repeat it on the back, then choose **Apply to tree** to edit it in Draw. This also updates a running stream. Undo restores the previous drawing.
+
+The installed tree is the default for a fresh browser. Select **Configuration → Presets → My tree** to return to the 47.77 in lit height, 31.85 in base, 10 in crown, 1 in spacing, 24 runs of 50 pixels, and 40-pixel star. Saved builds remain local to each browser.
 
 Build with `npm run build:phone`. The macOS login service `com.wesbos.megatree` runs `node server/phone.js` with `TREE_HOST` set to the Mac’s MagicDNS hostname and `TREE_LOGIN` set to the owner's Tailscale login. The app binds only to 127.0.0.1:47182. Tailscale Serve forwards private HTTPS requests and supplies the identity header. Keep the Mac awake, logged in, and connected to WLED. After rebuilding, reload the app service with `launchctl kickstart -k gui/$(id -u)/com.wesbos.megatree` while the tree is idle. The public static build has no bridge.
 
@@ -47,7 +49,7 @@ The shared Manifold CAD model is in `src/frame/solids.ts`. It generates both the
 
 The outdoor panorama is adapted from [Preller Drive by Greg Zaal, Poly Haven](https://polyhaven.com/a/preller_drive), released under CC0. The frame, strips, cables, pixels, topper, and lighting are generated in Three.js.
 
-Use the sliders icon to open **Configuration**. **Presets** contains nine one-click builds for a 1,300-pixel inventory. Change the pixel count to recalculate the options. The planner uses complete 50-pixel strings on each vertical run. Set strings per run to two for a 100-pixel run. After reserving the star pixels, it caps the number of vertical runs at what fits the inventory. Remaining stock is shown as whole strings and loose pixels. The dimmer changes preview lighting; electrical figures always use full white. The 5′10″ figure has a custom face texture based on Wes’s portrait and uses the CC0 [Daniel standing model by Innerscene](https://www.innerscene.com/tools/library/3d-parts/daniel-3d-person-standing-casual-f788af5a).
+Use the sliders icon to open **Configuration**. **Presets** contains nine one-click builds for a 1,300-pixel inventory. Change the pixel count to recalculate the options. The planner uses complete 50-pixel strings on each vertical run. Set strings per run to two for a 100-pixel run. After reserving the star pixels, it caps the number of vertical runs at what fits the inventory. Remaining stock is shown as whole strings and loose pixels. Electrical figures always use full white. The 5′10″ figure has a custom face texture based on Wes’s portrait and uses the CC0 [Daniel standing model by Innerscene](https://www.innerscene.com/tools/library/3d-parts/daniel-3d-person-standing-casual-f788af5a).
 
 ### Working GPIO23 setup
 

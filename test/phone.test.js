@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPlayback } from '../server/playback.js'
-import { defaults, calculate } from '../src/model.js'
+import { installedTree as defaults, defaults as sample, restoreBuild, calculate } from '../src/model.js'
 
 const device = { w: 24, h: 50, extra: 40 }
 test('fresh builds match the installed frame and WLED matrix', () => {
   const m = calculate(defaults)
-  assert.deepEqual([defaults.height, defaults.base, defaults.top, defaults.pitch, defaults.angle], [94.37, 62.91, 10, 2, 360])
+  assert.deepEqual([defaults.height, defaults.base, defaults.top, defaults.pitch, defaults.angle], [47.77, 31.85, 10, 1, 360])
   assert.deepEqual([defaults.strands, m.perStrand, m.total], [device.w, device.h, 1240])
   assert.equal(m.total - m.treePixels, device.extra)
 })
@@ -53,4 +53,13 @@ test('latest phone frame wins and explicit stop releases the tree', async t => {
   await p.tick()
   assert.equal(sent.length, 1)
   assert.notEqual(p.start(device), key)
+})
+
+test('only migrate the previous default size once, preserving user settings', () => {
+  const saved = { params: { ...sample, watts: 750 }, artworkOffsets: { '-101': 11 }, brightness: 30 }
+  assert.deepEqual(restoreBuild(saved), { ...saved, params: { ...defaults, watts: 750 } })
+  const custom = { params: { ...sample, base: 42 } }
+  assert.equal(restoreBuild(custom), custom)
+  const deliberate = { ...saved, installedSizeVersion: 1 }
+  assert.equal(restoreBuild(deliberate), deliberate)
 })

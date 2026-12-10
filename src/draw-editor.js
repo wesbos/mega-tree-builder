@@ -166,5 +166,14 @@ export function mountDrawing({ choose, preview, wrap }) {
     }
   })
   selectColor(color)
-  return { drawing, close() { if (!panel.hidden) open(false) } }
+  return { drawing,
+    applyDesign(pixels) {
+      end()
+      remember(rgb.slice())
+      rgb.set(pixels)
+      changed()
+      save()
+      open(true)
+    },
+    close() { if (!panel.hidden) open(false) } }
 }

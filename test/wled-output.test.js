@@ -128,3 +128,32 @@ test('the star marks physical +10 while preview rotations stay relative to the a
   assert.equal(previewShift(-2, 0, 24, 360), -10)
   assert.equal(previewShift(-2, 0, 16, 180), 0)
 })
+
+test('brightness reads and writes only master state, including off and invalid requests', async t => {
+  const { installWled } = await import('../server/wled.js')
+  const { Readable } = await import('node:stream')
+  let handle
+  const commands = []
+  installWled({ middlewares: { use(path, fn) { handle = fn } } })
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.ok(url.endsWith('/json/state'))
+    if (!options.body) return Response.json({ on: true, bri: 128 })
+    const command = JSON.parse(options.body)
+    commands.push(command)
+    return Response.json({ state: { bri: 128, ...command } })
+  })
+  async function send(brightness) {
+    const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({ brightness, seg: [0] }))]), {
+      url: '/brightness', method: brightness === undefined ? 'GET' : 'POST',
+      headers: { host: 'localhost', origin: 'http://localhost', 'x-tree-builder': '1' },
+    })
+    const res = { setHeader() {}, end(data) { this.data = JSON.parse(data) } }
+    await handle(req, res)
+    return res
+  }
+  assert.equal((await send()).data.brightness, 50)
+  for (const invalid of [-1, 101, 0.5, '70']) assert.equal((await send(invalid)).statusCode, 400)
+  assert.equal((await send(40)).data.brightness, 40)
+  assert.equal((await send(0)).data.brightness, 0)
+  assert.deepEqual(commands, [{ on: true, bri: 102, tt: 0, v: true }, { on: false, tt: 0, v: true }])
+})

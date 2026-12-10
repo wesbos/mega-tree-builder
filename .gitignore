@@ -5,3 +5,8 @@ dist/
 .wrangler/
 
 dist-phone/
+
+# Local credentials
+.env
+.env.*
+!.env.example

@@ -13,7 +13,7 @@ try {
   const device = { w: 24, h: 50, extra: 40, trees: [0, 2, 3], star: 1, on: true, host: 'mock', brightness: 50,
     version: '0.15.4', current: 'Twinkleup', effects: { 9: 'Rainbow' } }
   let frames = 0, command, starts = 0
-  const received = []
+  const received = [], brightnessWrites = []
   async function sample(n = 6) {
     const offset = received.length
     const deadline = Date.now() + 5000
@@ -25,6 +25,13 @@ try {
   await page.route('**/api/wled**', async route => {
     const req = route.request()
     const path = new URL(req.url()).pathname
+    if (path.endsWith('/brightness')) {
+      if (req.method() === 'POST') {
+        device.brightness = JSON.parse(req.postData()).brightness
+        brightnessWrites.push(device.brightness)
+      }
+      return route.fulfill({ json: { on: true, brightness: device.brightness } })
+    }
     if (path.endsWith('/start')) starts++
     if (path.endsWith('/frame')) {
       assert.equal(req.postDataBuffer().length, 3720)
@@ -37,6 +44,14 @@ try {
   })
   await page.goto(server.resolvedUrls.local[0])
   const click = id => page.locator('#' + id).click({ timeout: 7000 })
+  await page.waitForFunction(() => document.querySelector('#dimmer').value === '50')
+  assert.deepEqual(brightnessWrites, [])
+  await page.locator('#dimmer').press('ArrowRight')
+  await page.waitForFunction(() => document.querySelector('#brightness-sync').dataset.state === 'synced')
+  assert.deepEqual(brightnessWrites, [51])
+  device.brightness = 37
+  await page.waitForFunction(() => document.querySelector('#dimmer').value === '37')
+  assert.deepEqual(brightnessWrites, [51])
   await click('wled-open')
   await click('wled-stream')
   await page.getByText('WLED confirmed realtime input.').waitFor({ timeout: 10000 })
@@ -162,6 +177,17 @@ try {
     const strand = (i % 24 + 24 - 10) % 24
     assert.ok(strand >= 6 && strand < 18, 'A front stroke must not light the rear')
   }
+  await page.route('**/api/design', route => route.fulfill({ json: {
+    palette: Array(8).fill('ff3300'), rows: Array(25).fill('....AAAA....'),
+  } }))
+  await click('design-open')
+  await page.fill('#design-prompt', 'Orange candle')
+  await click('design-go')
+  await page.locator('#design-apply').waitFor()
+  assert.equal((await sample()).at(-1), cone)
+  await click('design-apply')
+  assert.ok((await sample()).at(-1).includes('ff3300'.repeat(4)))
+  await click('draw-undo')
   await click('draw-done')
   assert.equal((await sample()).at(-1), cone)
   assert.equal(starts, 1)

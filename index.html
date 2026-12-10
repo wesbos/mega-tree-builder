@@ -21,6 +21,22 @@
       </div>
       <h1 class="brand glass"><span class="brandmark" aria-hidden="true"></span>Mega Tree</h1>
       <button type="button" class="glass" id="draw-open" aria-pressed="false" aria-controls="draw-editor"><i data-lucide="paintbrush"></i>Draw</button>
+      <button type="button" class="glass" id="design-open" aria-label="Design with AI" hidden><i data-lucide="sparkles"></i>AI</button>
+      <dialog id="design-dialog" aria-labelledby="design-title">
+        <form id="design-form">
+          <div class="dialog-head"><strong id="design-title">Design with AI</strong><button type="button" id="design-close" aria-label="Close"><i data-lucide="x"></i></button></div>
+          <label for="design-prompt">Describe your pixel art</label>
+          <textarea id="design-prompt" rows="3" required maxlength="500" placeholder="A red mitten with a snowy white cuff and a gold heart" autofocus></textarea>
+          <small>Only your prompt goes to OpenAI. Uses your API credits.</small>
+          <p id="design-status" role="status"></p>
+          <div id="design-result" hidden>
+            <canvas id="design-preview" width="144" height="300" aria-label="Front view of generated art"></canvas>
+            <label><input id="design-repeat" type="checkbox"> Repeat on the back</label>
+            <small>Applying replaces your drawing and updates any live stream. You can undo it in Draw.</small>
+          </div>
+          <div class="design-actions"><button id="design-go">Generate</button><button type="button" id="design-apply" hidden>Apply to tree</button></div>
+        </form>
+      </dialog>
       <aside class="glass" id="draw-editor" aria-label="Pixel editor" hidden>
         <div class="settings-head"><h2>Pixel editor</h2><button id="draw-done">Done</button></div>
         <div id="draw-palette" aria-label="Paint colors"><input type="color" id="draw-color" aria-label="Custom paint color"></div>
@@ -106,7 +122,8 @@
         <p class="note" id="wled-status" role="status"></p>
       </section>
       <div class="dimmer glass">
-        <label for="dimmer" data-tooltip="Brightness"><i data-lucide="sun"></i><span class="sr-only">Preview brightness</span></label>
+        <label for="dimmer" data-tooltip="Brightness"><i data-lucide="sun"></i><span class="sr-only">Brightness</span></label>
+        <span id="brightness-sync" role="status">Preview</span>
         <input id="dimmer" type="range" min="0" max="100" value="65" step="1">
         <output for="dimmer" id="brightness-value">65%</output>
       </div>
@@ -145,7 +162,8 @@
           </div>
           <div id="presets" class="pane">
             <button type="button" id="my-tree" aria-pressed="false">
-              <strong>My tree</strong><span>360° · 2 in spacing</span>
+              <strong>My tree</strong><span>360° · 1 in spacing</span>
+              <small>47.77″ tall · 31.85″ base · 10″ top</small>
               <small>24 × 50 pixels + 40 in the star · 1,240 total</small>
             </button>
             <section>

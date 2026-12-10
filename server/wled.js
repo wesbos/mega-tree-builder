@@ -34,6 +34,12 @@ export function installWled(server, { origin, createPlayback } = {}) {
     if (!response.ok) throw Error('WLED returned HTTP ' + response.status)
     return response.json()
   }
+  async function brightness(command) {
+    const response = await api('/state', command)
+    const state = response.state ?? response
+    if (!Number.isInteger(state.bri) || typeof state.on !== 'boolean') throw Error('WLED did not return brightness.')
+    return { on: state.on, brightness: state.on ? Math.max(1, Math.round(state.bri * 100 / 255)) : 0 }
+  }
   async function read() {
     const device = describeController(await api(''))
     return { ...device, host }
@@ -49,6 +55,7 @@ export function installWled(server, { origin, createPlayback } = {}) {
         (req.method === 'POST' && req.headers.origin !== (origin || 'http://' + authority)))
       return reply(403, { error: 'Use the authorized Mega Tree Builder.' })
     try {
+      if (req.method === 'GET' && req.url === '/brightness') return reply(200, await brightness())
       if (req.method === 'GET' && req.url === '/') return reply(200, await read())
       if (req.method !== 'POST') return reply(405, { error: 'Unsupported method.' })
       const parts = []
@@ -59,6 +66,13 @@ export function installWled(server, { origin, createPlayback } = {}) {
         parts.push(part)
       }
       const body = Buffer.concat(parts)
+      if (req.url === '/brightness') {
+        const { brightness: percent } = JSON.parse(body)
+        if (!Number.isInteger(percent) || percent < 0 || percent > 100)
+          return reply(400, { error: 'Brightness must be a whole percent.' })
+        const command = percent === 0 ? { on: false } : { on: true, bri: Math.round(percent * 255 / 100) }
+        return reply(200, await brightness({ ...command, v: true, tt: 0 }))
+      }
       if (playback && ['/frame', '/look', '/stop', '/keepalive'].includes(req.url)) {
         playback.control(req.headers['x-tree-session'], Number(req.headers['x-tree-sequence']), req.url, body)
         res.statusCode = 204
