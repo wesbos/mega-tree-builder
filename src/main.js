@@ -243,10 +243,12 @@ if (saved?.effectId === -8 && Object.hasOwn(saved, 'faceOffset') && !saved.effec
 let effectId = effects.some(effect => effect.id === saved?.effectId) ? saved.effectId : null
 let effectPaused = false, imageBytes = null
 let lyricCues = null
+const defaultArtworkOffset = 10
 const artworkOffsets = { ...saved?.artworkOffsets }
 if (Number.isSafeInteger(saved?.faceOffset)) artworkOffsets[-11] ??= saved.faceOffset
 function artworkOffset(id) {
-  return isArtwork(id) && Number.isSafeInteger(artworkOffsets[id]) ? artworkOffsets[id] : 0
+  if (!isArtwork(id)) return 0
+  return Number.isSafeInteger(artworkOffsets[id]) ? artworkOffsets[id] : defaultArtworkOffset
 }
 function showRotation() {
   const offset = artworkOffset(effectId)

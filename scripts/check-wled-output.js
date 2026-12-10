@@ -77,7 +77,14 @@ try {
   await page.getByText(/1 mouth cue/).waitFor({ timeout: 3500 })
   assert.ok((await sample()).at(-1).includes('ff416b'))
   await click('effect-pause')
+  assert.equal(await page.locator('#face-offset').textContent(), '+10')
+  const initialArtwork = (await sample()).at(-1)
+  await click('face-offset')
   const centered = (await sample()).at(-1)
+  for (let i = 0; i < 7200; i += 144) {
+    const line = centered.slice(i, i + 144)
+    assert.equal(initialArtwork.slice(i, i + 144), line.slice(-60) + line.slice(0, -60))
+  }
   await click('face-right')
   const rotated = (await sample()).at(-1)
   for (let row = 0; row < 50; row++) {
@@ -93,16 +100,17 @@ try {
   await click('face-demo')
   await page.getByText(/Silent demo/).waitFor({ timeout: 3500 })
   for (const [name, id, expected, button] of [
-    ['Image', 53, 'Center', 'face-right'],
-    ['Scrolling Text', 122, 'Center', 'face-left'],
-    ['Image', 53, '+1'],
+    ['Image', 53, '+10', 'face-right'],
+    ['Scrolling Text', 122, '+10', 'face-left'],
+    ['Image', 53, '+11'],
+    ['Monster', -11, 'Center'],
   ]) {
     await click('effect-trigger')
     await page.locator('#effect-search').fill(name)
     await page.locator('ui-combobox-item[value="' + id + '"]').click({ timeout: 5000 })
     await page.keyboard.press('Escape')
     assert.ok(await page.locator('#artwork-row').isVisible())
-    assert.ok(await page.locator('#lyric-row').isHidden())
+    assert.equal(await page.locator('#lyric-row').isVisible(), id === -11)
     assert.equal(await page.locator('#face-offset').textContent(), expected)
     if (button) await click(button)
   }
@@ -111,6 +119,13 @@ try {
   const characters = page.locator('#effect-list ui-combobox-item:visible')
   await page.waitForFunction(() => document.querySelectorAll('#effect-list ui-combobox-item:not([hidden])').length < 30, null, { timeout: 4000 })
   assert.equal(await characters.count(), 16)
+  const snowman = page.locator('ui-combobox-item[value="-105"]')
+  assert.equal(await snowman.textContent(), 'Abominable Snowman')
+  await page.locator('#effect-search').fill('Yeti')
+  await snowman.click({ timeout: 4000 })
+  assert.equal(await page.locator('#effect-trigger-label').textContent(), 'Abominable Snowman')
+  assert.equal(await page.locator('#face-offset').textContent(), '+10')
+  await click('show-characters')
   await page.locator('ui-combobox-item[value="-100"]').click({ timeout: 4000 })
   await page.keyboard.press('Escape')
   assert.equal(await page.locator('#effect-trigger-label').textContent(), 'Pixel Parade')
@@ -118,6 +133,7 @@ try {
   assert.ok(new Set((await sample(15)).slice(3)).size > 1)
   await click('effect-next')
   assert.equal(await page.locator('#effect-trigger-label').textContent(), 'Pip the Penguin')
+  assert.equal(await page.locator('#face-offset').textContent(), '+10')
   assert.equal(starts, 1)
   await click('wled-open')
   await click('wled-stop')

@@ -1,7 +1,7 @@
 // Rime beats a rhythm on his shaggy chest, then throws both mittens skyward.
 export const yeti = {
-  name: 'Rime the Yeti',
-  keywords: 'abominable snowman',
+  name: 'Abominable Snowman',
+  keywords: 'Rime the Yeti',
   palette: {
     w: 0xf2ffff, i: 0x72edff, b: 0x1f9ee5, a: 0x324bcc, n: 0x0d063d,
     g: 0x8aff16, y: 0xffe415, o: 0xff6804, p: 0xff096e, r: 0xb70049,
