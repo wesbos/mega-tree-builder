@@ -23,7 +23,7 @@ export function mountController(selection) {
   }
   function render() {
     const { name, effect, settings } = selection()
-    const native = device && !settings.staticPattern && isNative(device, effect)
+    const native = device && !settings.staticPattern && !settings.shift && isNative(device, effect)
     const live = !!stream
     el('open').dataset.live = live
     el('open').querySelector('span').textContent = live ? 'Live' : 'WLED'
@@ -115,8 +115,10 @@ export function mountController(selection) {
       if (rendering !== session.look) return tick()
       if (data.error) return stop(data.error)
       try {
-        if (!rendering.paused || !rendering.frame)
-          rendering.frame = liveFrame(device, data.rgb, data.matrix)
+        if (!rendering.paused || !rendering.frame) {
+          rendering.source = data
+          rendering.frame = liveFrame(device, data.rgb, data.matrix, rendering.settings.shift)
+        }
         send(rendering)
       } catch (error) { stop(error.message) }
     }
@@ -143,6 +145,15 @@ export function mountController(selection) {
       const look = selection()
       if (!stream) status()
       else stream.look = look
+      render()
+    },
+    rotateArtwork(shift) {
+      // Remap the unshifted frame, even when paused, without resetting the clock.
+      if (stream) {
+        const look = stream.look
+        look.settings.shift = shift
+        if (look.source) look.frame = liveFrame(device, look.source.rgb, look.source.matrix, shift)
+      }
       render()
     },
     pause(paused) {

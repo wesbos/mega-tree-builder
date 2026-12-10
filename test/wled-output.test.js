@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { effects } from '../src/wled/catalog.js'
+import { effects, frameOffsets, samplingLayout } from '../src/wled/catalog.js'
 import { describeController, nativeCommand, isNative, liveFrame } from '../src/wled/output.js'
 import { ddpPackets } from '../server/wled.js'
 
@@ -93,4 +93,25 @@ test('three GPIO panels tile the matrix in spatial order while the star stays in
   seg[3].start = 17
   seg[3].stopY = 49
   assert.throws(read)
+})
+
+test('preview and stream rotate the same whole strands without moving the star', () => {
+  const w = 24, h = 50
+  const rgb = Uint8Array.from({ length: 3 * w * h }, (_, i) => i % 251)
+  const layout = samplingLayout(w, h)
+  for (const matrix of [true, false]) {
+    const d = { w, h, extra: 40 }
+    const original = liveFrame(d, rgb, matrix)
+    for (const shift of [-25, -1, 0, 1, 24, 49]) {
+      const output = liveFrame(d, rgb, matrix, shift)
+      const preview = frameOffsets(w, h, 1, layout, matrix, shift)
+      for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
+        const dest = 3 * (y * w + x)
+        const src = 3 * (y * w + (x - shift + 3 * w) % w)
+        assert.equal(output[dest], original[src])
+        assert.equal(output[dest], rgb[preview[x * h + h - 1 - y]])
+      }
+      assert.deepEqual(output.slice(w * h * 3), original.slice(w * h * 3))
+    }
+  }
 })

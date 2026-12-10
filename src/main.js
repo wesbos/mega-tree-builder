@@ -3,7 +3,7 @@ import { registerTreeTools } from './webmcp.js'
 import { GifReader } from 'omggif'
 import { installTooltips } from './tooltips.js'
 import { mountPicker } from './wled/picker.js'
-import { effects } from './wled/catalog.js'
+import { effects, isArtwork } from './wled/catalog.js'
 import { readLyricTiming } from './wled/monster.js'
 import { frameLayout, savedHardware } from './frame/layout.js'
 import { kitFilename } from './frame/kit-name.js'
@@ -241,12 +241,20 @@ if (saved?.effectId === -8 && Object.hasOwn(saved, 'faceOffset') && !saved.effec
 let effectId = effects.some(effect => effect.id === saved?.effectId) ? saved.effectId : null
 let effectPaused = false, imageBytes = null
 let lyricCues = null
-let faceOffset = Number.isSafeInteger(saved?.faceOffset) ? saved.faceOffset : 0
+const artworkOffsets = { ...saved?.artworkOffsets }
+if (Number.isSafeInteger(saved?.faceOffset)) artworkOffsets[-11] ??= saved.faceOffset
+function artworkOffset(id) {
+  return isArtwork(id) && Number.isSafeInteger(artworkOffsets[id]) ? artworkOffsets[id] : 0
+}
+function showRotation() {
+  const offset = artworkOffset(effectId)
+  $('face-offset').textContent = offset ? (offset > 0 ? '+' : '') + offset : 'Center'
+}
 let staticPattern = pattern
 if (saved?.pattern === 'wled' && effectId !== null) pattern = 'wled'
 
 function effectSettings(id) {
-  return { id, text: $('effect-text').value, gif: id === 53 ? imageBytes : undefined, cues: [-8, -11].includes(id) ? lyricCues : undefined, offset: id === -11 ? faceOffset : 0 }
+  return { id, text: $('effect-text').value, gif: id === 53 ? imageBytes : undefined, cues: [-8, -11].includes(id) ? lyricCues : undefined, shift: artworkOffset(id) }
 }
 let auditionId = null
 function audition(id) {
@@ -286,8 +294,8 @@ function selectLighting() {
   $('effect-text-row').hidden = !effect || effect.id !== 122
   $('effect-file-row').hidden = !effect || effect.id !== 53
   $('lyric-row').hidden = !effect || ![-8, -11].includes(effect.id)
-  $('face-offset').parentElement.hidden = effect?.id !== -11
-  $('face-offset').textContent = faceOffset ? (faceOffset > 0 ? '+' : '') + faceOffset : 'Center'
+  $('artwork-row').hidden = !isArtwork(effect?.id)
+  showRotation()
   $('face-demo').hidden = !lyricCues
   const notes = {
     [-11]: lyricCues ? lyricCues.length + (lyricCues.length === 1 ? ' mouth cue' : ' mouth cues') + ' · looping' : 'Silent demo · add xLights mouth cues',
@@ -365,8 +373,12 @@ for (const [id, kind] of [['effect-file', 'gif'], ['lyric-file', 'lyrics']]) {
 $('face-demo').onclick = () => loadMedia('lyrics', null)
 for (const [button, step] of [['face-left', -1], ['face-right', 1], ['face-offset', 0]]) {
   $(button).onclick = () => {
-    faceOffset = step ? faceOffset + step : 0
-    selectLighting()
+    if (pattern !== 'wled' || !isArtwork(effectId)) return
+    const shift = step ? artworkOffset(effectId) + step : 0
+    artworkOffsets[effectId] = shift
+    showRotation()
+    preview?.rotateArtwork(shift)
+    output?.rotateArtwork(shift)
     save()
   }
 }
@@ -646,7 +658,7 @@ function save() {
         pattern,
         effectId,
         effectKey: effects.find(fx => fx.id === effectId)?.pattern,
-        faceOffset,
+        artworkOffsets,
         brightness,
         showPerson,
         inventory,

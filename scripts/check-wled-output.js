@@ -50,6 +50,7 @@ try {
   assert.ok((await sample()).every(frame => frame === initial), 'Hover must stay local')
   await candy.click()
   await page.keyboard.press('Escape')
+  assert.equal(await page.locator('#artwork-row').isVisible(), false)
   const moving = await sample(10)
   assert.ok(new Set(moving).size > 2)
   assert.match(moving.at(-1), /^(ff2241|ffebd9){1200}(ffdba5){40}$/)
@@ -75,11 +76,36 @@ try {
   })
   await page.getByText(/1 mouth cue/).waitFor({ timeout: 3500 })
   assert.ok((await sample()).at(-1).includes('ff416b'))
+  await click('effect-pause')
+  const centered = (await sample()).at(-1)
   await click('face-right')
+  const rotated = (await sample()).at(-1)
+  for (let row = 0; row < 50; row++) {
+    const i = row * 24 * 6
+    const line = centered.slice(i, i + 144)
+    assert.equal(rotated.slice(i, i + 144), line.slice(-6) + line.slice(0, -6))
+  }
+  assert.equal(rotated.slice(7200), centered.slice(7200))
   assert.equal(await page.locator('#face-offset').textContent(), '+1')
   await click('face-offset')
+  assert.equal((await sample()).at(-1), centered)
+  await click('effect-pause')
   await click('face-demo')
   await page.getByText(/Silent demo/).waitFor({ timeout: 3500 })
+  for (const [name, id, expected, button] of [
+    ['Image', 53, 'Center', 'face-right'],
+    ['Scrolling Text', 122, 'Center', 'face-left'],
+    ['Image', 53, '+1'],
+  ]) {
+    await click('effect-trigger')
+    await page.locator('#effect-search').fill(name)
+    await page.locator('ui-combobox-item[value="' + id + '"]').click({ timeout: 5000 })
+    await page.keyboard.press('Escape')
+    assert.ok(await page.locator('#artwork-row').isVisible())
+    assert.ok(await page.locator('#lyric-row').isHidden())
+    assert.equal(await page.locator('#face-offset').textContent(), expected)
+    if (button) await click(button)
+  }
   assert.equal(starts, 1)
   await click('wled-open')
   await click('wled-stop')

@@ -778,6 +778,10 @@ export function createPreview(container, personEnabled, onEffectError) {
       sampleSettings = settings
       auditionOnTree?.()
     },
+    rotateArtwork(shift) {
+      if (effectSettings) effectSettings.shift = shift
+      player.rotate(shift)
+    },
     pauseEffect(value) {
       paused = value
       player.pause(value || !!sampleSettings)

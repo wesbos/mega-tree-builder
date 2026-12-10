@@ -12,6 +12,16 @@ export const effects = registry.map(([id, metadata]) => {
   return { id, name, settings, audio: /[fv]/.test(flags) }
 }).concat(treeLooks)
 
+// Faces, images, lettering and figurative effects have a viewing direction.
+const artwork = new Set([
+  -8, -11, // singing faces
+  53, 122, // GIF and scrolling text
+  58, 82, 186, // ICU, Halloween Eyes and Akemi
+  118, 119, 120, 126, 151, 200, // spaceships, bees, riders, octopus and arcade artwork
+  -6, // decorated evergreen
+])
+export const isArtwork = id => artwork.has(id)
+
 export function samplingLayout(strands, rows) {
   // Preserve full resolution for ordinary trees, bound work on huge calculator designs.
   const scale = Math.min(1, Math.sqrt(8192 / (strands * rows)), 255 / Math.max(strands, rows))
@@ -22,10 +32,11 @@ export function samplingLayout(strands, rows) {
   }
 }
 
-export function frameOffsets(strands, rows, skip, layout, matrix) {
+export function frameOffsets(strands, rows, skip, layout, matrix, shift = 0) {
   const offsets = new Uint32Array(strands * Math.ceil(rows / skip))
   let i = 0
-  for (let s = 0; s < strands; s++) {
+  for (let dest = 0; dest < strands; dest++) {
+    const s = ((dest - shift) % strands + strands) % strands
     for (let r = 0; r < rows; r += skip) {
       // Geometry is built base-first. Matrix images start at the top left.
       const x = Math.floor(s * layout.width / strands)

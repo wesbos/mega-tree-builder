@@ -38,14 +38,16 @@ export function nativeCommand(device, effect, includeStar) {
 }
 
 // DDP uses logical row-major matrix indices. WLED handles the three physical panel maps.
-export function liveFrame({ w, h, extra }, rgb, matrix) {
+export function liveFrame({ w, h, extra }, rgb, matrix, shift = 0) {
   if (rgb.length !== w * h * 3) throw Error('Unexpected frame size.')
   const frame = new Uint8Array((w * h + extra) * 3)
-  if (matrix) frame.set(rgb)
+  const rotation = ((shift % w) + w) % w
+  if (matrix && !rotation) frame.set(rgb)
   else for (let x = 0; x < w; x++) {
+    const dest = (x + rotation) % w
     for (let y = 0; y < h; y++) {
-      const src = 3 * (x * h + (x % 2 ? y : h - 1 - y))
-      frame.set(rgb.subarray(src, src + 3), 3 * (y * w + x))
+      const src = 3 * (matrix ? y * w + x : x * h + (x % 2 ? y : h - 1 - y))
+      frame.set(rgb.subarray(src, src + 3), 3 * (y * w + dest))
     }
   }
   for (let i = rgb.length; i < frame.length; i += 3) frame.set([255, 219, 165], i)

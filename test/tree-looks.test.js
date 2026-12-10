@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { effects } from '../src/wled/catalog.js'
+import { effects, isArtwork } from '../src/wled/catalog.js'
+import { liveFrame } from '../src/wled/output.js'
 import { makeSimulation } from '../src/wled/simulator.js'
 import { treeLookColor } from '../src/wled/tree-looks.js'
 
@@ -71,7 +72,8 @@ test('snow builds a bank at the base and a garland stays lit after landing', () 
 
 test('monster eyes blink and one-strand rotation wraps across the 24-column seam', () => {
   const settings = { id: -11, width: 24, height: 50, angle: 360 }
-  const frame = (time, offset = 0) => makeSimulation({ ...settings, offset }).frame(time)
+  const sim = makeSimulation(settings)
+  const frame = (time, shift = 0) => liveFrame({ w: 24, h: 50, extra: 0 }, sim.frame(time), true, shift)
   const eyes = time => frame(time).slice(17 * 72, 24 * 72)
   assert.notDeepEqual(eyes(500), eyes(0))
   assert.notDeepEqual(eyes(0), eyes(1300))
@@ -81,4 +83,9 @@ test('monster eyes blink and one-strand rotation wraps across the 24-column seam
     assert.deepEqual(center.slice(i, i + 69), rotated.slice(i + 3, i + 72))
     assert.deepEqual(center.slice(i + 69, i + 72), rotated.slice(i, i + 3))
   }
+})
+
+test('directional artwork gets rotation controls, repeating patterns do not', () => {
+  for (const id of [-8, -11, 53, 82, 122, 186]) assert.ok(isArtwork(id))
+  for (const id of [undefined, -2, -1, 9, 83, 84]) assert.ok(!isArtwork(id))
 })

@@ -42,10 +42,10 @@ function shapeAt(time, cues) {
 
 // Bramble, a violet snow beast. Draw in a 12-column by 50-row face grid,
 // centered between the middle two strands so both pupils have room to move.
-export function monsterFrames(width, angle, cues, offset = 0) {
+export function monsterFrames(width, angle, cues) {
   const faceWidth = width * Math.min(1, 180 / angle)
   const xs = Array.from({ length: width }, (_, col) =>
-    (((col - offset) % width + width) % width + .5 - width / 2) * 12 / faceWidth)
+    (col + .5 - width / 2) * 12 / faceWidth)
   const night = 0x020315, ice = 0x85faff, cream = 0xfff4d6, plum = 0x380b75
   return time => {
     const shape = shapeAt(time, cues)

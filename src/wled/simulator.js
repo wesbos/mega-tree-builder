@@ -57,9 +57,9 @@ function scrollingText(text, width, height) {
   }
 }
 
-export function makeSimulation({ id, width, height, length, text, gif, angle, cues, offset }) {
+export function makeSimulation({ id, width, height, length, text, gif, angle, cues }) {
   const look = treeLooks.find(look => look.id === id)
-  if (look) return treeLookSimulation(look.pattern, width, height, angle, cues, offset)
+  if (look) return treeLookSimulation(look.pattern, width, height, angle, cues)
   if (id === 53) return { matrix: true, frame: gifFrame(gif, width, height) }
   if (id === 122) return { matrix: true, frame: scrollingText(text || 'MERRY CHRISTMAS', width, height) }
   if (id === 219) {

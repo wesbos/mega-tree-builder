@@ -1,9 +1,10 @@
 import { samplingLayout, frameOffsets } from './catalog.js'
 
 export function createPlayer(onError) {
-  let worker, raf = 0, paused = false, last = 0, elapsed = 0, pending = false
+  let redraw, worker, raf = 0, paused = false, last = 0, elapsed = 0, pending = false
   function stop() {
     worker?.terminate()
+    redraw = null
     worker = null
     cancelAnimationFrame(raf)
     last = elapsed = 0
@@ -23,7 +24,16 @@ export function createPlayer(onError) {
     stop()
     if (!settings) return
     const layout = samplingLayout(strands, rows)
-    let offsets
+    let offsets, latest, shift = settings.shift || 0
+    redraw = value => {
+      shift = value
+      offsets = null
+      if (latest) paint(latest)
+    }
+    function paint(data) {
+      offsets ??= frameOffsets(strands, rows, skip, layout, data.matrix, shift)
+      draw(data.rgb, offsets)
+    }
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
     worker.onerror = event => {
       stop()
@@ -35,15 +45,16 @@ export function createPlayer(onError) {
         onError(data.error)
         return
       }
-      offsets ??= frameOffsets(strands, rows, skip, layout, data.matrix)
-      draw(data.rgb, offsets)
       pending = false
+      if (paused && latest) return
+      latest = data
+      paint(data)
     }
     pending = true
     worker.postMessage({ time: 0, settings: { ...settings, ...layout } })
     if (!paused) raf = requestAnimationFrame(tick)
   }
-  return { start, stop, pause(value) {
+  return { start, stop, rotate(shift) { redraw?.(shift) }, pause(value) {
     paused = value
     cancelAnimationFrame(raf)
     last = 0

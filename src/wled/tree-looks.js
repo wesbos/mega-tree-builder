@@ -52,11 +52,11 @@ export function treeLookColor(pattern, heightRatio, angleRadians, timeMs = 0) {
   return auroraPalette[Math.floor((phase - Math.floor(phase)) * auroraPalette.length)]
 }
 
-export function treeLookSimulation(pattern, width, height, angle = 360, cues, offset) {
+export function treeLookSimulation(pattern, width, height, angle = 360, cues) {
   const pixels = new Uint8Array(width * height * 3)
   const shape = { strands: width, angle }
   const angles = Array.from({ length: width }, (_, x) => width === 1 ? 0 : strandAngle(shape, x))
-  const prepare = pattern === 'monster' ? monsterFrames(width, angle, cues, offset)
+  const prepare = pattern === 'monster' ? monsterFrames(width, angle, cues)
     : pattern === 'grinch' ? grinchFrames(angle, cues) : holidayFrames(pattern, width, height)
   return {
     matrix: true,
