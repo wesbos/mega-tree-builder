@@ -8,7 +8,7 @@ import { treeLookColor } from '../src/wled/tree-looks.js'
 test('custom looks coexist with the WLED registry, including native Aurora', () => {
   const ids = effects.map(effect => effect.id)
   assert.equal(new Set(ids).size, ids.length)
-  assert.equal(effects.filter(effect => effect.id < 0).length, 11)
+  assert.equal(effects.filter(effect => effect.id < 0 && !effect.theme).length, 11)
   assert.equal(effects.find(effect => effect.name === 'Singing Grinch').id, -8)
   assert.equal(effects.find(effect => effect.name === 'Singing Christmas Monster').id, -11)
   assert.equal(effects.find(effect => effect.name === 'Aurora').id, 38)

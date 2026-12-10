@@ -14,6 +14,7 @@ export const effects = registry.map(([id, metadata]) => {
 
 // Faces, images, lettering and figurative effects have a viewing direction.
 const artwork = new Set([
+  ...treeLooks.filter(look => look.artwork).map(look => look.id),
   -8, -11, // singing faces
   53, 122, // GIF and scrolling text
   58, 82, 186, // ICU, Halloween Eyes and Akemi

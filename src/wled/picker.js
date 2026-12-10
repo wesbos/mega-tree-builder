@@ -2,10 +2,10 @@ import '@ui-sdk/web/combobox'
 import { createAgent, registerTools } from '@ui-sdk/web/agent'
 import { treeLookSimulation } from './tree-looks.js'
 
-function sampleThumbnail(pattern, time) {
+function sampleThumbnail(pattern, time, character) {
   const canvas = document.createElement('canvas')
-  canvas.width = 56
-  canvas.height = 28
+  canvas.width = character ? 12 : 56
+  canvas.height = character ? 24 : 28
   const ctx = canvas.getContext('2d')
   const image = ctx.createImageData(canvas.width, canvas.height)
   const rgb = treeLookSimulation(pattern, canvas.width, canvas.height, 180).frame(time)
@@ -13,7 +13,7 @@ function sampleThumbnail(pattern, time) {
     image.data[j] = rgb[i]
     image.data[j + 1] = rgb[i + 1]
     image.data[j + 2] = rgb[i + 2]
-    image.data[j + 3] = 255
+    image.data[j + 3] = character && !(rgb[i] || rgb[i + 1] || rgb[i + 2]) ? 0 : 255
   }
   ctx.putImageData(image, 0, 0)
   return 'url(' + canvas.toDataURL() + ')'
@@ -25,21 +25,22 @@ export function mountPicker(effects, { choose, audition }) {
   const caption = document.getElementById('effect-trigger-label')
   const names = new Map(effects.map(({ id, name }) => [String(id), name]))
   root.itemToLabel = value => names.get(value) ?? ''
-  const groups = new Map(['Custom', 'WLED'].map(name => {
+  const groups = new Map(['Custom', '8-bit characters', 'WLED'].map(name => {
     const group = document.createElement('ui-combobox-group')
     const heading = document.createElement('ui-combobox-group-label')
     heading.textContent = name
     group.append(heading)
     return [name, group]
   }))
-  for (const { id, name, pattern, thumbnail = id, previewMs } of effects) {
-    const category = id < 0 ? 'Custom' : 'WLED'
+  for (const { id, name, pattern, thumbnail = id, previewMs, theme, keywords } of effects) {
+    const category = theme ? '8-bit characters' : id < 0 ? 'Custom' : 'WLED'
     const item = document.createElement('ui-combobox-item')
     item.setAttribute('value', String(id))
     item.setAttribute('label', name)
-    item.setAttribute('keywords', category)
+    item.setAttribute('keywords', theme ? [category, '8bit pixel art', theme, keywords].join(' ') : category)
+    if (theme) item.classList.add('sprite-card')
     if (previewMs !== undefined) {
-      item.style.setProperty('--thumb', sampleThumbnail(pattern, previewMs))
+      item.style.setProperty('--thumb', sampleThumbnail(pattern, previewMs, !!theme))
       item.style.setProperty('--thumb-size', '100% 100%')
     } else {
       item.style.setProperty('--thumb-x', (thumbnail % 10) / 9 * 100 + '%')
@@ -51,6 +52,17 @@ export function mountPicker(effects, { choose, audition }) {
     groups.get(category).append(item)
   }
   list.replaceChildren(...groups.values())
+  const shortcut = document.getElementById('show-characters')
+  const search = document.getElementById('effect-search')
+  const syncShortcut = () => shortcut.setAttribute('aria-pressed', String(root.query === '8-bit'))
+  shortcut.addEventListener('pointerdown', event => event.preventDefault())
+  shortcut.onclick = () => {
+    root.query = root.query === '8-bit' ? '' : '8-bit'
+    syncShortcut()
+    list.scrollTop = 0
+    search.focus()
+  }
+  search.addEventListener('input', () => queueMicrotask(syncShortcut))
   // Commit through the controller so the search, highlight and scroll position
   // stay in place while the user tries several effects.
   function selectInPlace(event, item) {
@@ -75,7 +87,7 @@ export function mountPicker(effects, { choose, audition }) {
     else event.preventDefault()
   })
   root.addEventListener('openchange', ({ detail }) => {
-    if (detail.value) root.query = ''
+    if (detail.value) { root.query = ''; syncShortcut() }
     else audition(null)
   })
   root.addEventListener('highlight', ({ detail }) => {

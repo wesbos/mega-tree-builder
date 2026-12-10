@@ -35,8 +35,11 @@
             </button>
           </ui-combobox-trigger>
           <ui-combobox-content hidden id="effect-panel" anchor="#effect-trigger" side="top" align="start" side-offset="5">
-            <ui-combobox-input><input id="effect-search" type="search" autofocus
+            <div class="effect-filter">
+              <ui-combobox-input><input id="effect-search" type="search" autofocus
               autocomplete="off" aria-label="Filter effects" placeholder="Filter effects…"></ui-combobox-input>
+              <button type="button" id="show-characters" aria-pressed="false" aria-label="Filter 8-bit characters">8-bit</button>
+            </div>
             <ui-combobox-empty>No matching effects.</ui-combobox-empty>
             <ui-combobox-list id="effect-list"></ui-combobox-list>
           </ui-combobox-content>

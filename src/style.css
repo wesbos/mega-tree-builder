@@ -104,7 +104,11 @@ input[type=range]::-webkit-slider-thumb { appearance: none; background: #eff9f0;
 input[type=range]::-moz-range-thumb { background: #eff9f0; border: 0; width: 13px; height: 13px; border-radius: 50%; }
 #dimmer { width: clamp(52px, 8vw, 116px); }
 #effect-panel { display: block; width: min(344px, calc(100vw - 20px)); padding: 9px; }
-#effect-search { width: 100%; height: 38px; padding: 0 12px; margin-bottom: 8px; font-size: 14px;
+.effect-filter { display: flex; gap: 6px; margin-bottom: 8px; }
+.effect-filter ui-combobox-input { flex: 1; min-width: 0; }
+#show-characters { white-space: nowrap; flex: none; font-size: 13px; padding: 0 13px; border-radius: 7px; background: #33443d; color: var(--accent); font-weight: 700; }
+#show-characters[aria-pressed=true] { background: var(--accent); color: #132d1c; }
+#effect-search { width: 100%; height: 38px; padding: 0 12px; font-size: 14px;
   border: 1px solid var(--edge); border-radius: 7px; background: var(--well); }
 #effect-list { display: block;
   max-height: min(32dvh, 290px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -118,6 +122,9 @@ input[type=range]::-moz-range-thumb { background: #eff9f0; border: 0; width: 13p
 #effect-list ui-combobox-item::before, #effect-list ui-combobox-item::after { content: ''; position: absolute; inset: 0; z-index: -1; }
 #effect-list ui-combobox-item::before { background: var(--thumb, url('/wled/effect-previews.png')) var(--thumb-x, center) var(--thumb-y, center) / var(--thumb-size, 1000% 2200%); image-rendering: pixelated; }
 #effect-list ui-combobox-item::after { background: linear-gradient(0deg, #06150cf5, #06150c99 40%, #06150c20 80%); }
+#effect-list ui-combobox-item.sprite-card { min-height: 70px; padding-left: 49px; align-items: center; background: #0b111b; }
+#effect-list ui-combobox-item.sprite-card::before { inset: 3px auto auto 8px; width: 30px; height: 60px; }
+#effect-list ui-combobox-item.sprite-card::after { background: none; }
 #effect-list ui-combobox-item[data-highlighted] { border-color: var(--accent); }
 #effect-list ui-combobox-item[data-selected] span::before { content: '✓ '; color: var(--accent); }
 #effect-panel ui-combobox-empty:not(:empty) { display: block; color: var(--muted); font-size: 14px; padding: 6px; }

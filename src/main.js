@@ -235,7 +235,9 @@ if (typeof saved?.params?.star === 'boolean') params.star = saved.params.star
 if (['aurora', 'warm', 'candy'].includes(saved?.pattern))
   pattern = saved.pattern
 
-const sortedEffects = [...effects].sort((a, b) => Number(b.id < 0) - Number(a.id < 0) || a.name.localeCompare(b.name))
+const groupOrder = effect => effect.id >= 0 ? 2 : effect.theme ? 1 : 0
+const sortedEffects = [...effects].sort((a, b) =>
+  groupOrder(a) - groupOrder(b) || (a.theme ? b.id - a.id : a.name.localeCompare(b.name)))
 // The first release with face rotation temporarily reused the original preview ID.
 if (saved?.effectId === -8 && Object.hasOwn(saved, 'faceOffset') && !saved.effectKey) saved.effectId = -11
 let effectId = effects.some(effect => effect.id === saved?.effectId) ? saved.effectId : null
@@ -305,7 +307,7 @@ function selectLighting() {
   }
   $('effect-note').textContent = effect ? [
     effect.audio ? 'Simulated audio' : '',
-    notes[effect.id] || '',
+    effect.id === -100 ? 'Next character every 6 seconds' : notes[effect.id] || '',
   ].filter(Boolean).join(' · ') : ''
   document.querySelectorAll('[data-pattern]').forEach(b =>
     b.setAttribute('aria-pressed', b.dataset.pattern === pattern))
