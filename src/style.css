@@ -291,3 +291,10 @@ dialog::backdrop { background: #03090683; }
   .drawing #draw-editor:not(:has(details[open])) { left: var(--left); width: auto; }
   .drawing #draw-editor:not(:has(details[open])) #draw-tip { display: none; }
 }
+
+#my-tree { display: grid; width: 100%; grid-template-columns: 1fr auto; text-align: left; align-items: center;
+  gap: 5px; margin-top: 12px; padding: 11px; border: 1px solid var(--edge); border-radius: 9px; }
+#my-tree[aria-pressed=true] { background: #2c4133; border-color: var(--accent); }
+#my-tree[aria-pressed=true] strong::before { content: '✓ '; color: var(--accent); }
+#my-tree small { grid-column: 1 / -1; }
+#my-tree span, #my-tree small { font-size: 12px; color: var(--muted); }

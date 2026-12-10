@@ -15,11 +15,17 @@ export function ddpPackets(frame) {
   return packets
 }
 
-export function installWled(server) {
+export function installWled(server, { origin, createPlayback } = {}) {
   const host = process.env.WLED_IP || '192.168.1.188'
   if (!isIPv4(host)) throw Error('WLED_IP must be an IPv4 address.')
   let socket, frameBytes = 0
-  server.httpServer?.once('close', () => socket?.close())
+  async function send(frame) {
+    socket ??= createSocket('udp4')
+    await Promise.all(ddpPackets(frame).map(packet => new Promise((resolve, reject) =>
+      socket.send(packet, 4048, host, error => error ? reject(error) : resolve()))))
+  }
+  const playback = createPlayback?.(send)
+  server.httpServer?.once('close', () => { playback?.clear(); socket?.close() })
   async function api(path, command) {
     const response = await fetch('http://' + host + '/json' + path, {
       signal: AbortSignal.timeout(4000), redirect: 'error',
@@ -37,10 +43,11 @@ export function installWled(server) {
     res.setHeader('Content-Type', 'application/json')
     const reply = (status, data) => { res.statusCode = status; res.end(JSON.stringify(data)) }
     const authority = req.headers.host
-    if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(authority) ||
+    const allowedHost = origin ? 'https://' + authority === origin : /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(authority)
+    if (!allowedHost ||
         req.headers['x-tree-builder'] !== '1' ||
-        (req.method === 'POST' && req.headers.origin !== 'http://' + authority))
-      return reply(403, { error: 'Use the local Mega Tree Builder.' })
+        (req.method === 'POST' && req.headers.origin !== (origin || 'http://' + authority)))
+      return reply(403, { error: 'Use the authorized Mega Tree Builder.' })
     try {
       if (req.method === 'GET' && req.url === '/') return reply(200, await read())
       if (req.method !== 'POST') return reply(405, { error: 'Unsupported method.' })
@@ -48,15 +55,18 @@ export function installWled(server) {
       let size = 0
       for await (const part of req) {
         size += part.length
-        if (size > 24576) return reply(413, { error: 'Frame too large.' })
+        if (size > (playback && req.url === '/look' ? 8388608 : 24576)) return reply(413, { error: 'Frame too large.' })
         parts.push(part)
       }
       const body = Buffer.concat(parts)
+      if (playback && ['/frame', '/look', '/stop', '/keepalive'].includes(req.url)) {
+        playback.control(req.headers['x-tree-session'], Number(req.headers['x-tree-sequence']), req.url, body)
+        res.statusCode = 204
+        return res.end()
+      }
       if (req.url === '/frame') {
         if (!frameBytes || body.length !== frameBytes) throw Error('Reconnect before streaming.')
-        socket ??= createSocket('udp4')
-        await Promise.all(ddpPackets(body).map(packet => new Promise((resolve, reject) =>
-          socket.send(packet, 4048, host, error => error ? reject(error) : resolve()))))
+        await send(body)
         return reply(204)
       }
       if (req.url === '/start') {
@@ -66,6 +76,7 @@ export function installWled(server) {
           throw Error('Check WLED realtime input, mapping, offset and brightness overrides.')
         if (!device.on) throw Error('Turn on WLED before streaming.')
         if (device.live) throw Error('WLED is receiving live data. Stop that source first.')
+        if (playback) device.session = playback.start(device)
         frameBytes = (device.w * device.h + device.extra) * 3
         return reply(200, device)
       }

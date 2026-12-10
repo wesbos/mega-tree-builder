@@ -1,0 +1,9 @@
+{
+  "name": "Mega Tree Builder",
+  "short_name": "Mega Tree",
+  "display": "standalone",
+  "start_url": "/",
+  "theme_color": "#121a19",
+  "background_color": "#101819",
+  "icons": [{ "src": "/tree-icon.png", "sizes": "512x512", "type": "image/png" }]
+}

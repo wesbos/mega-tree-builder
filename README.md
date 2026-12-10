@@ -16,6 +16,14 @@ Choose an effect, then open **WLED** beside the effect picker. Browsing only pre
 
 The bridge accepts a full matrix or adjacent full-height segments and an optional star immediately after it. Native effects run separately on each tree segment. Stream preview spans all sections as one canvas and overrides segment switches until you stop streaming. It uses WLED’s existing panel map. Realtime input must be enabled with brightness override and main-segment-only disabled, zero offset, and DMX start address 1. Run `node scripts/check-wled-output.js` with Chrome installed to exercise the UI against a mock device.
 
+## Private phone app
+
+The installed tree is the default for a fresh browser. Select **Configuration → Presets → My tree** to return to the 94.37 in frame, 62.91 in base, 10 in crown, 24 runs of 50 pixels, and 40-pixel star. Saved builds remain local to each browser.
+
+Build with `npm run build:phone`. The macOS login service `com.wesbos.megatree` runs `node server/phone.js` with `TREE_HOST` set to the Mac’s MagicDNS hostname and `TREE_LOGIN` set to the owner's Tailscale login. The app binds only to 127.0.0.1:47182. Tailscale Serve forwards private HTTPS requests and supplies the identity header. Keep the Mac awake, logged in, and connected to WLED. After rebuilding, reload the app service with `launchctl kickstart -k gui/$(id -u)/com.wesbos.megatree` while the tree is idle. The public static build has no bridge.
+
+On the phone, connect Tailscale and open the private HTTPS address from `tailscale serve status`. Use Safari’s Share menu to add it to the Home Screen. If the phone clings to weak driveway Wi-Fi, turn Wi-Fi off and use cellular. The Mac renders ordinary animations, repeats still frames locally and holds playback for up to 45 seconds without contact. Drawings send changed frames. GIFs and scrolling text render on the phone and hold their last frame across a dropout. Keep the page open while streaming. Explicitly stopping or leaving the page releases playback. A weak connection from the tree controller to the home network can still disrupt output.
+
 ## Draw on the tree
 
 Select **Draw** to paint the 3D tree or its unwrapped 24 × 50 grid. The lighter 12 columns face the audience. Turn the view by dragging the background or selecting the orbit tool. The brush and eraser work at 1, 3 and 5 pixels. Undo and redo operate on whole strokes, including Clear. **Done** leaves the drawing displayed. Reopen it with **Draw** or select **My drawing** in the effect picker. The current drawing is saved in this browser.

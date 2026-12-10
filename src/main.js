@@ -284,7 +284,7 @@ function showPlaybackState() {
   button.setAttribute('aria-label', effectPaused ? 'Play' : 'Pause')
 }
 
-const output = import.meta.env.DEV ? (await import('./wled/controller.js')).mountController(() => {
+const output = (import.meta.env.DEV || document.querySelector('meta[name="tree-bridge"]')) ? (await import('./wled/controller.js')).mountController(() => {
   const id = pattern === 'wled' ? effectId : { aurora: -1, candy: -2, warm: 0 }[pattern]
   const effect = effects.find(fx => fx.id === id)
   return {
@@ -574,7 +574,17 @@ $('person').oninput = (e) => {
   save()
 }
 
+const installedSize = ['height', 'base', 'top', 'angle', 'strands', 'pitch', 'star', 'starWidth', 'starPixels', 'pixelsPerString', 'stringsPerRun']
+$('my-tree').onclick = () => {
+  for (const key of installedSize) {
+    params[key] = defaults[key]
+    if (key !== 'star') $(key).value = defaults[key]
+  }
+  fitRequested = 'reset'
+  refresh()
+}
 function markCurrentPreset() {
+  $('my-tree').setAttribute('aria-pressed', installedSize.every(key => params[key] === defaults[key]))
   for (const button of $('choices').querySelectorAll('[data-choice]')) {
     const g = choices[button.dataset.choice].geometry
     const selected =

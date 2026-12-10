@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "npm run check:cad && vite build",
+    "build:phone": "npm run check:cad && vite build --outDir dist-phone",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test",
     "check:cad": "tsc -p tsconfig.cad.json",

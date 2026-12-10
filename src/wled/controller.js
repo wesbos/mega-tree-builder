@@ -1,16 +1,19 @@
 import { drawingPixels } from './drawing.js'
 import { isNative, liveFrame } from './output.js'
 
-async function request(path = '', body) {
+async function request(path = '', body, session) {
   const response = await fetch('/api/wled' + path, {
     method: body ? 'POST' : 'GET', body, signal: AbortSignal.timeout(9500),
-    headers: { 'X-Tree-Builder': '1' },
+    keepalive: path === '/stop',
+    headers: { 'X-Tree-Builder': '1', ...(session?.key && {
+      'X-Tree-Session': session.key, 'X-Tree-Sequence': String(++session.sequence),
+    }) },
   })
   if (response.status === 204) return
   if (!response.headers.get('content-type')?.includes('application/json'))
     throw Error('Restart npm run dev to load the local WLED bridge.')
   const result = await response.json()
-  if (!response.ok) throw Error(result.error || 'WLED request failed.')
+  if (!response.ok) throw Object.assign(Error(result.error || 'WLED request failed.'), { rejected: true })
   return result
 }
 
@@ -81,6 +84,7 @@ export function mountController(selection) {
   function stop(error) {
     if (!stream) return
     clearTimeout(stream.timer)
+    if (stream.key) request('/stop', '{}', stream).catch(() => {})
     stream.worker.terminate()
     stream = null
     status(error || 'Stream stopped. WLED resumes after its realtime timeout.', !!error)
@@ -92,7 +96,7 @@ export function mountController(selection) {
     device = await request('/start', '{}')
     const { w, h } = device
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
-    const session = stream = { worker, look: selection() }
+    const session = stream = { worker, look: selection(), key: device.session, sequence: 0, version: 0 }
     let nextCheck = performance.now() + 1000
     // One worker request or frame upload at a time. A newer selection supersedes
     // any pending render, including a GIF that is still loading.
@@ -102,6 +106,17 @@ export function mountController(selection) {
       const look = session.look
       const now = performance.now()
       const drawing = look.settings.drawing
+      if (session.key && !drawing && ![53, 122].includes(look.settings.id)) {
+        if (rendering !== look) {
+          rendering = look
+          look.version = ++session.version
+        }
+        const change = look.version + '/' + look.settings.shift + '/' + look.paused
+        if (change !== session.sent) {
+          return send(look, '/look', JSON.stringify({ ...look.settings, version: look.version, paused: look.paused }), change)
+        }
+        return idle()
+      }
       if (drawing) {
         // Read the newest stroke at the existing DDP cadence. No worker restarts
         // or extra HTTP requests per pointer event, even during fast drags.
@@ -110,6 +125,7 @@ export function mountController(selection) {
           look.frame = liveFrame(device, drawingPixels(drawing, w, h), true, look.settings.shift)
           look.revision = drawing.revision
         }
+        if (session.key && session.sent === look.frame) return idle()
         send(look)
       } else if (rendering !== look) {
         rendering = look
@@ -138,10 +154,17 @@ export function mountController(selection) {
         send(rendering)
       } catch (error) { stop(error.message) }
     }
-    async function send(look) {
+    function idle() {
+      if (performance.now() >= session.nextPing) return send(session.look, '/keepalive', '{}', session.sent)
+      session.timer = setTimeout(tick, 40)
+    }
+    async function send(look, path = '/frame', body = look.frame, change = body) {
       const now = performance.now()
       try {
-        await request('/frame', look.frame)
+        await request(path, body, session)
+        session.sent = change
+        session.nextPing = performance.now() + 4000
+        if (session.retry) { status('Reconnected.'); session.retry = undefined }
         if (session !== stream) return
         if (now >= nextCheck) {
           nextCheck = now + 12000
@@ -149,10 +172,19 @@ export function mountController(selection) {
             if (session !== stream) return
             if (!result.live || !result.on) stop('WLED did not detect the stream. Check UDP port 4048.')
             else status('WLED confirmed realtime input.')
-          }).catch(error => { if (session === stream) stop(error.message) })
+          }).catch(error => {
+            if (session === stream && !session.key) stop(error.message)
+          })
         }
         session.timer = setTimeout(tick, Math.max(0, 50 - (performance.now() - now)))
-      } catch (error) { if (session === stream) stop(error.message) }
+      } catch (error) {
+        if (session !== stream) return
+        if (!session.key || error.rejected) return stop(error.message)
+        session.retry ??= performance.now()
+        if (performance.now() - session.retry > 42000) return stop('Connection lost. Start streaming again.')
+        status('Connection interrupted. Retrying…')
+        session.timer = setTimeout(tick, 800)
+      }
     }
     tick()
   })
