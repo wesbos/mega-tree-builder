@@ -58,13 +58,36 @@ export function mountPicker(effects, { choose, audition }) {
   list.replaceChildren(...groups.values())
   const shortcut = document.getElementById('show-characters')
   const search = document.getElementById('effect-search')
+  // The SDK calls focus() during trigger presses, even without autofocus.
+  // Keep the field out of focus navigation only during the opening gesture.
+  const trigger = document.getElementById('effect-trigger')
+  trigger.addEventListener('click', () => {
+    if (root.open) return
+    search.inert = true
+    requestAnimationFrame(() => { search.inert = false })
+  }, true)
+  // WebKit can suppress the synthesized click after a combobox press.
+  // Activate a completed single tap once, leaving drags and long presses alone.
+  for (const button of [trigger, shortcut]) {
+    let start
+    button.addEventListener('touchstart', event => {
+      start = event.touches.length === 1 ? event.touches[0] : null
+    }, { passive: true })
+    button.addEventListener('touchend', event => {
+      const end = event.changedTouches[0]
+      if (!start || !event.cancelable || event.touches.length || end.identifier !== start.identifier ||
+          Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 8) return
+      event.preventDefault()
+      button.click()
+    }, { passive: false })
+  }
   const syncShortcut = () => shortcut.setAttribute('aria-pressed', String(root.query === '8-bit'))
   shortcut.addEventListener('pointerdown', event => event.preventDefault())
   shortcut.onclick = () => {
     root.query = root.query === '8-bit' ? '' : '8-bit'
     syncShortcut()
     list.scrollTop = 0
-    search.focus()
+    if (document.activeElement === search) shortcut.focus({ preventScroll: true })
   }
   search.addEventListener('input', () => queueMicrotask(syncShortcut))
   // Commit through the controller so the search, highlight and scroll position

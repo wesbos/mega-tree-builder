@@ -74,7 +74,7 @@
           </ui-combobox-trigger>
           <ui-combobox-content hidden id="effect-panel" anchor="#effect-trigger" side="top" align="start" side-offset="5">
             <div class="effect-filter">
-              <ui-combobox-input><input id="effect-search" type="search" autofocus
+              <ui-combobox-input><input id="effect-search" type="search"
               autocomplete="off" aria-label="Filter effects" placeholder="Filter effects…"></ui-combobox-input>
               <button type="button" id="show-characters" aria-pressed="false" aria-label="Filter 8-bit characters">8-bit</button>
             </div>
@@ -110,6 +110,7 @@
       </section>
       <section popover class="tool-panel" id="wled-panel" aria-label="WLED controller">
         <div class="settings-head"><h2>WLED controller</h2><button id="wled-refresh" type="button">Refresh</button></div>
+        <a id="wled-link" target="_blank" rel="noopener noreferrer" hidden>Open WLED ↗</a>
         <p class="note" id="wled-device"></p>
         <div class="row"><span>Selected</span><strong id="wled-selected"></strong></div>
         <label id="wled-target"><input type="checkbox" id="wled-star"> Also send to star</label>

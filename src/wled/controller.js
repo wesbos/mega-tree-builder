@@ -4,7 +4,7 @@ import { isNative, liveFrame } from './output.js'
 
 async function request(path = '', body, session) {
   const response = await fetch('/api/wled' + path, {
-    method: body ? 'POST' : 'GET', body, signal: AbortSignal.timeout(9500),
+    method: body ? 'POST' : 'GET', body, signal: AbortSignal.timeout(path === '/start' || path === '/effect' ? 19000 : 10000),
     keepalive: path === '/stop',
     headers: { 'X-Tree-Builder': '1', ...(session?.key && {
       'X-Tree-Session': session.key, 'X-Tree-Sequence': String(++session.sequence),
@@ -22,6 +22,11 @@ export function mountController(selection) {
   const el = name => document.getElementById('wled-' + name)
   let device, busy = false, stream
   el('open').hidden = false
+  const remote = !!document.querySelector('meta[name="tree-bridge"]')
+  if (remote) {
+    el('link').href = 'https://' + location.hostname + ':8443/'
+    el('link').hidden = false
+  }
   function status(message = '', error = false) {
     el('status').textContent = message
     el('status').dataset.error = error
@@ -33,7 +38,7 @@ export function mountController(selection) {
     el('open').dataset.live = live
     el('open').querySelector('span').textContent = live ? 'Live' : 'WLED'
     el('device').textContent = device ?
-      device.host + ' · v' + device.version + ' · ' + (device.on ? device.brightness + '% brightness' : 'Off') +
+      (remote ? 'Via Tailscale' : device.host) + ' · v' + device.version + ' · ' + (device.on ? device.brightness + '% brightness' : 'Off') +
       '\n' + device.w + ' × ' + device.h + ' tree' + (device.trees.length > 1 ? ' (' + device.trees.length + ' sections)' : '') + (device.extra ? ' + ' + device.extra + ' star pixels' : '') +
       '\n' + (live ? (stream.look.paused ? 'Paused · ' : 'Streaming ') + stream.look.name : device.live ? 'Realtime input active' : 'Controller effect · ' + device.current)
       : busy ? 'Connecting…' : 'Controller offline'
@@ -76,6 +81,11 @@ export function mountController(selection) {
     if (event.newState === 'open' && !stream) refresh()
   })
   el('refresh').onclick = refresh
+  function reconnect() {
+    if (!document.hidden && !stream && el('panel').matches(':popover-open')) refresh()
+  }
+  window.addEventListener('online', reconnect)
+  document.addEventListener('visibilitychange', reconnect)
   el('send').onclick = () => run(async () => {
     const { effect, name } = selection()
     const star = el('star').checked && !!device.extra
@@ -195,6 +205,8 @@ export function mountController(selection) {
         const label = document.getElementById('brightness-sync')
         label.textContent = { synced: 'WLED', sending: 'Syncing…', offline: 'Preview only' }[state]
         label.dataset.state = state
+        // A successful poll after a failed connection means the Mac can reach WLED again.
+        if (!device && result && !busy) reconnect()
         if (device && result) {
           Object.assign(device, result)
           render()

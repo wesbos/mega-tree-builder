@@ -28,7 +28,7 @@ export function installWled(server, { origin, createPlayback } = {}) {
   server.httpServer?.once('close', () => { playback?.clear(); socket?.close() })
   async function api(path, command) {
     const response = await fetch('http://' + host + '/json' + path, {
-      signal: AbortSignal.timeout(4000), redirect: 'error',
+      signal: AbortSignal.timeout(origin && !command ? 8000 : 4000), redirect: 'error',
       ...(command && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command) }),
     })
     if (!response.ok) throw Error('WLED returned HTTP ' + response.status)
@@ -42,7 +42,7 @@ export function installWled(server, { origin, createPlayback } = {}) {
   }
   async function read() {
     const device = describeController(await api(''))
-    return { ...device, host }
+    return { ...device, host: origin ? new URL(origin).hostname + ':8443' : host }
   }
   server.middlewares.use('/api/wled', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
@@ -110,7 +110,7 @@ export function installWled(server, { origin, createPlayback } = {}) {
       reply(404, { error: 'Unknown WLED action.' })
     } catch (error) {
       reply(502, { error: error.name === 'TimeoutError' || error instanceof TypeError ?
-        'Cannot reach WLED at ' + host + '. Check the network and retry.' : error.message })
+        (origin ? 'The Mac cannot reach WLED. Check the controller connection and retry.' : 'Cannot reach WLED at ' + host + '. Check the network and retry.') : error.message })
     }
   })
 }

@@ -226,6 +226,7 @@ dialog::backdrop { background: #03090683; }
   #wled-panel { position-anchor: --dock; bottom: calc(anchor(top) + 8px); }
 }
 #wled-device { padding-bottom: 10px; border-bottom: 1px solid var(--edge); white-space: pre-line; }
+#wled-link { display: inline-block; color: var(--accent); padding: 8px 0; font-size: 14px; }
 #wled-refresh { color: var(--accent); padding: 4px; }
 #wled-target { display: flex; align-items: center; gap: 5px; }
 #wled-target input { margin: 0; }
