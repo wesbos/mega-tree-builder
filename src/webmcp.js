@@ -143,7 +143,7 @@ export function registerTreeTools(app) {
       await app.loadMedia('gif', file)
       return app.state().gif
     })
-  tool('lyric_timing', 'Load xLights .xtiming XML for Singing Christmas Monster (effect -8). Omit xml to restore the demo.',
+  tool('lyric_timing', 'Load xLights .xtiming XML for Singing Christmas Monster (effect -11). Omit xml to restore the demo.',
     object({ xml: { ...string, maxLength: 8 * 1024 * 1024 }, filename: string }),
     async ({ xml, filename = 'lyrics.xtiming' }) => {
       await app.loadMedia('lyrics', xml === undefined ? null : new File([xml], filename, { type: 'application/xml' }))

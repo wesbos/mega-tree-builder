@@ -236,6 +236,8 @@ if (['aurora', 'warm', 'candy'].includes(saved?.pattern))
   pattern = saved.pattern
 
 const sortedEffects = [...effects].sort((a, b) => Number(b.id < 0) - Number(a.id < 0) || a.name.localeCompare(b.name))
+// The first release with face rotation temporarily reused the original preview ID.
+if (saved?.effectId === -8 && Object.hasOwn(saved, 'faceOffset') && !saved.effectKey) saved.effectId = -11
 let effectId = effects.some(effect => effect.id === saved?.effectId) ? saved.effectId : null
 let effectPaused = false, imageBytes = null
 let lyricCues = null
@@ -244,7 +246,7 @@ let staticPattern = pattern
 if (saved?.pattern === 'wled' && effectId !== null) pattern = 'wled'
 
 function effectSettings(id) {
-  return { id, text: $('effect-text').value, gif: id === 53 ? imageBytes : undefined, cues: id === -8 ? lyricCues : undefined, offset: id === -8 ? faceOffset : 0 }
+  return { id, text: $('effect-text').value, gif: id === 53 ? imageBytes : undefined, cues: [-8, -11].includes(id) ? lyricCues : undefined, offset: id === -11 ? faceOffset : 0 }
 }
 let auditionId = null
 function audition(id) {
@@ -283,11 +285,13 @@ function selectLighting() {
   showPlaybackState()
   $('effect-text-row').hidden = !effect || effect.id !== 122
   $('effect-file-row').hidden = !effect || effect.id !== 53
-  $('lyric-row').hidden = !effect || effect.id !== -8
+  $('lyric-row').hidden = !effect || ![-8, -11].includes(effect.id)
+  $('face-offset').parentElement.hidden = effect?.id !== -11
   $('face-offset').textContent = faceOffset ? (faceOffset > 0 ? '+' : '') + faceOffset : 'Center'
   $('face-demo').hidden = !lyricCues
   const notes = {
-    [-8]: lyricCues ? lyricCues.length + (lyricCues.length === 1 ? ' mouth cue' : ' mouth cues') + ' · looping' : 'Silent demo · add xLights mouth cues',
+    [-8]: 'Preview only',
+    [-11]: lyricCues ? lyricCues.length + (lyricCues.length === 1 ? ' mouth cue' : ' mouth cues') + ' · looping' : 'Silent demo · add xLights mouth cues',
     53: imageBytes ? '' : 'Sample GIF',
     77: 'DNA source segment',
     219: '10 s · red to green',
@@ -345,7 +349,7 @@ async function loadMedia(kind, file) {
   }
   if (gif) imageBytes = value
   else lyricCues = value
-  if (pattern === 'wled' && effectId === (gif ? 53 : -8)) selectLighting()
+  if (pattern === 'wled' && (gif ? effectId === 53 : [-8, -11].includes(effectId))) selectLighting()
 }
 for (const [id, kind] of [['effect-file', 'gif'], ['lyric-file', 'lyrics']]) {
   $(id).onchange = async event => {
@@ -642,6 +646,7 @@ function save() {
         params,
         pattern,
         effectId,
+        effectKey: effects.find(fx => fx.id === effectId)?.pattern,
         faceOffset,
         brightness,
         showPerson,

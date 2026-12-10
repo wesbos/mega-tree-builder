@@ -64,7 +64,7 @@ try {
   assert.match((await sample()).at(-1), /^(ff2241|ffebd9){1200}/)
   await click('effect-trigger')
   await page.locator('#effect-search').fill('Monster')
-  await page.locator('ui-combobox-item[value="-8"]').click()
+  await page.locator('ui-combobox-item[value="-11"]').click()
   await page.keyboard.press('Escape')
   const monster = (await sample(15)).slice(3)
   assert.ok(monster.every(frame => frame.includes('783df4') && frame.includes('c50931')))

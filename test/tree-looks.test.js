@@ -7,7 +7,9 @@ import { treeLookColor } from '../src/wled/tree-looks.js'
 test('custom looks coexist with the WLED registry, including native Aurora', () => {
   const ids = effects.map(effect => effect.id)
   assert.equal(new Set(ids).size, ids.length)
-  assert.equal(effects.filter(effect => effect.id < 0).length, 10)
+  assert.equal(effects.filter(effect => effect.id < 0).length, 11)
+  assert.equal(effects.find(effect => effect.name === 'Singing Grinch').id, -8)
+  assert.equal(effects.find(effect => effect.name === 'Singing Christmas Monster').id, -11)
   assert.equal(effects.find(effect => effect.name === 'Aurora').id, 38)
   assert.equal(effects.filter(effect => effect.id >= 0).length, 216)
 })
@@ -31,7 +33,7 @@ test('holiday looks produce distinct, animated, repeatable matrix frames on part
   for (const angle of [180, 270, 360]) {
     const width = 26, height = 50
     const frames = new Set()
-    for (const id of [-3, -4, -5, -6, -7, -8, -9, -10]) {
+    for (const id of [-3, -4, -5, -6, -7, -9, -10, -11]) {
       const sim = makeSimulation({ id, width, height, angle })
       const first = sim.frame(1000).slice()
       assert.equal(sim.matrix, true)
@@ -47,7 +49,7 @@ test('holiday looks produce distinct, animated, repeatable matrix frames on part
 
 test('Monster mouth follows phoneme cues, rests between words and repeats the track', () => {
   const cues = [{ start: 200, end: 400, shape: 'ai' }, { start: 600, end: 800, shape: 'o' }]
-  const sim = makeSimulation({ id: -8, width: 26, height: 50, angle: 360, cues })
+  const sim = makeSimulation({ id: -11, width: 26, height: 50, angle: 360, cues })
   const mouth = time => sim.frame(time).slice(30 * 26 * 3, 38 * 26 * 3)
   assert.deepEqual(mouth(0), mouth(500))
   assert.deepEqual(mouth(250), mouth(1050))
@@ -68,7 +70,7 @@ test('snow builds a bank at the base and a garland stays lit after landing', () 
 })
 
 test('monster eyes blink and one-strand rotation wraps across the 24-column seam', () => {
-  const settings = { id: -8, width: 24, height: 50, angle: 360 }
+  const settings = { id: -11, width: 24, height: 50, angle: 360 }
   const frame = (time, offset = 0) => makeSimulation({ ...settings, offset }).frame(time)
   const eyes = time => frame(time).slice(17 * 72, 24 * 72)
   assert.notDeepEqual(eyes(500), eyes(0))

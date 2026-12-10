@@ -1,4 +1,5 @@
 import { monsterFrames } from './monster.js'
+import { grinchFrames } from './grinch.js'
 import { holidayFrames } from './holiday-looks.js'
 import { strandAngle } from '../model.js'
 
@@ -11,9 +12,10 @@ export const treeLooks = [
   { id: -5, name: 'Snow accumulation', pattern: 'snowbank', previewMs: 9400 },
   { id: -6, name: 'Decorated evergreen', pattern: 'evergreen', previewMs: 2100 },
   { id: -7, name: 'Icicle meteors', pattern: 'icicles', previewMs: 3200 },
-  { id: -8, name: 'Singing Christmas Monster', pattern: 'monster', previewMs: 625 },
+  { id: -8, name: 'Singing Grinch', pattern: 'grinch', previewMs: 1000 },
   { id: -9, name: 'Rainbow bands', pattern: 'rainbow-bands', previewMs: 2200 },
   { id: -10, name: 'Gold and white shimmer', pattern: 'gold-shimmer', previewMs: 1200 },
+  { id: -11, name: 'Singing Christmas Monster', pattern: 'monster', previewMs: 625 },
 ]
 
 const auroraStops = [0x16ffab, 0x00b8ff, 0x203bff, 0xa42bff, 0xfb2999, 0x6644ff, 0x16ffab]
@@ -54,7 +56,8 @@ export function treeLookSimulation(pattern, width, height, angle = 360, cues, of
   const pixels = new Uint8Array(width * height * 3)
   const shape = { strands: width, angle }
   const angles = Array.from({ length: width }, (_, x) => width === 1 ? 0 : strandAngle(shape, x))
-  const prepare = pattern === 'monster' ? monsterFrames(width, angle, cues, offset) : holidayFrames(pattern, width, height)
+  const prepare = pattern === 'monster' ? monsterFrames(width, angle, cues, offset)
+    : pattern === 'grinch' ? grinchFrames(angle, cues) : holidayFrames(pattern, width, height)
   return {
     matrix: true,
     frame(timeMs) {
