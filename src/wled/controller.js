@@ -35,14 +35,12 @@ export function mountController(selection) {
     el('selected').textContent = name
     el('target').hidden = !native || live || !device.extra
     el('send').hidden = !native || live
-    el('stream').hidden = live || !device || effect.id === -8
+    el('stream').hidden = live || !device
     el('stop').hidden = !live
     for (const id of ['refresh', 'star', 'send', 'stream']) el(id).disabled = busy
     el('refresh').hidden = live
-    el('help').textContent = live ? (effect.id === -8
-      ? 'Preview only. The tree keeps its previous effect.'
-      : 'Choose an effect or use the playback buttons to update the tree. Hover to preview here. Keep this tab open.') :
-      !device ? '' : effect.id === -8 ? 'This look is preview only.' :
+    el('help').textContent = live ? 'Choose an effect or use the playback buttons to update the tree. Hover to preview here. Keep this tab open.' :
+      !device ? '' :
       (native ? 'Send runs on WLED and turns it on at its saved brightness. ' : '') +
       (native && device.trees.length > 1 ? 'Native effects repeat per section. ' : '') +
       'Stream spans the whole tree from this tab at controller brightness' + (device.extra ? ' with a warm white star.' : '.') +
@@ -86,7 +84,6 @@ export function mountController(selection) {
   window.addEventListener('pagehide', () => stop())
   el('stream').onclick = () => run(async () => {
     device = await request('/start', '{}')
-    if (selection().effect.id === -8) throw Error('This look is preview only.')
     const { w, h } = device
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
     const session = stream = { worker, look: selection() }
@@ -145,11 +142,11 @@ export function mountController(selection) {
     update() {
       const look = selection()
       if (!stream) status()
-      else if (look.effect.id !== -8) stream.look = look
+      else stream.look = look
       render()
     },
     pause(paused) {
-      if (!stream || selection().effect.id === -8) return
+      if (!stream) return
       stream.look.paused = paused
       stream.look.last = performance.now()
       render()

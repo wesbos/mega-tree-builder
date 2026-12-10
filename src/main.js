@@ -290,7 +290,6 @@ function selectLighting() {
   $('face-offset').textContent = faceOffset ? (faceOffset > 0 ? '+' : '') + faceOffset : 'Center'
   $('face-demo').hidden = !lyricCues
   const notes = {
-    [-8]: 'Preview only',
     [-11]: lyricCues ? lyricCues.length + (lyricCues.length === 1 ? ' mouth cue' : ' mouth cues') + ' · looping' : 'Silent demo · add xLights mouth cues',
     53: imageBytes ? '' : 'Sample GIF',
     77: 'DNA source segment',
