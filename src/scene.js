@@ -1,5 +1,6 @@
 import { createSceneMotion } from './scene-motion.js'
 import { treeLookColor } from './wled/tree-looks.js'
+import { previewShift } from './wled/catalog.js'
 import { createPlayer } from './wled/player.js'
 import { jointViews } from './frame/joint-views.js'
 import { savedHardware } from './frame/layout.js'
@@ -576,8 +577,10 @@ export function createPreview(container, personEnabled, onEffectError) {
       glowColors.push(...color.toArray())
       i++
     }
+    const staticShift = previewShift(null, 0, p.strands, p.angle)
     for (let s = 0; s < p.strands; s++) {
       const a = strandAngle(p, s)
+      const lightingAngle = strandAngle(p, (s - staticShift + p.strands) % p.strands)
       const radial = vec(Math.sin(a), 0, Math.cos(a))
       const from = radial
         .clone()
@@ -612,7 +615,7 @@ export function createPreview(container, personEnabled, onEffectError) {
       for (let j = 0; j < m.perStrand; j += skip) {
         const d = first + j * pitch,
           pos = from.clone().addScaledVector(along, d)
-        lamp(pos, rot, normal, lightColor(pattern, d / length, a))
+        lamp(pos, rot, normal, lightColor(pattern, d / length, lightingAngle))
         if (skip === 1 && j < m.perStrand - 1)
           wires.setMatrixAt(wire++, matrix.compose(pos, rot, scale))
       }

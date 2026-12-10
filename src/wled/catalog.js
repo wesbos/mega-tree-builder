@@ -23,6 +23,16 @@ const artwork = new Set([
 ])
 export const isArtwork = id => artwork.has(id)
 
+// On the installed 24-run tree, WLED column 22 sits under the star.
+// Keep the controller coordinates intact and map them to the model's front (12).
+export const frontOffset = 10
+export function previewShift(id, shift, strands, angle) {
+  const installedLayout = strands === 24 && angle === 360
+  // Other builds still show the default artwork facing the viewer, but have
+  // no known wiring offset for ordinary patterns.
+  return shift - (installedLayout || isArtwork(id) ? frontOffset : 0)
+}
+
 export function samplingLayout(strands, rows) {
   // Preserve full resolution for ordinary trees, bound work on huge calculator designs.
   const scale = Math.min(1, Math.sqrt(8192 / (strands * rows)), 255 / Math.max(strands, rows))

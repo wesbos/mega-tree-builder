@@ -3,7 +3,7 @@ import { registerTreeTools } from './webmcp.js'
 import { GifReader } from 'omggif'
 import { installTooltips } from './tooltips.js'
 import { mountPicker } from './wled/picker.js'
-import { effects, isArtwork } from './wled/catalog.js'
+import { effects, isArtwork, frontOffset } from './wled/catalog.js'
 import { readLyricTiming } from './wled/monster.js'
 import { frameLayout, savedHardware } from './frame/layout.js'
 import { kitFilename } from './frame/kit-name.js'
@@ -243,16 +243,16 @@ if (saved?.effectId === -8 && Object.hasOwn(saved, 'faceOffset') && !saved.effec
 let effectId = effects.some(effect => effect.id === saved?.effectId) ? saved.effectId : null
 let effectPaused = false, imageBytes = null
 let lyricCues = null
-const defaultArtworkOffset = 10
 const artworkOffsets = { ...saved?.artworkOffsets }
 if (Number.isSafeInteger(saved?.faceOffset)) artworkOffsets[-11] ??= saved.faceOffset
 function artworkOffset(id) {
   if (!isArtwork(id)) return 0
-  return Number.isSafeInteger(artworkOffsets[id]) ? artworkOffsets[id] : defaultArtworkOffset
+  return Number.isSafeInteger(artworkOffsets[id]) ? artworkOffsets[id] : frontOffset
 }
 function showRotation() {
   const offset = artworkOffset(effectId)
-  $('face-offset').textContent = offset ? (offset > 0 ? '+' : '') + offset : 'Center'
+  $('face-offset').textContent = (offset > 0 ? '+' : '') + offset
+  $('face-offset').title = 'Face forward (+' + frontOffset + ' strands)'
 }
 let staticPattern = pattern
 if (saved?.pattern === 'wled' && effectId !== null) pattern = 'wled'
@@ -378,7 +378,7 @@ $('face-demo').onclick = () => loadMedia('lyrics', null)
 for (const [button, step] of [['face-left', -1], ['face-right', 1], ['face-offset', 0]]) {
   $(button).onclick = () => {
     if (pattern !== 'wled' || !isArtwork(effectId)) return
-    const shift = step ? artworkOffset(effectId) + step : 0
+    const shift = step ? artworkOffset(effectId) + step : frontOffset
     artworkOffsets[effectId] = shift
     showRotation()
     preview?.rotateArtwork(shift)

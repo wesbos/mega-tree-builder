@@ -1,4 +1,4 @@
-import { samplingLayout, frameOffsets } from './catalog.js'
+import { samplingLayout, frameOffsets, previewShift } from './catalog.js'
 
 export function createPlayer(onError) {
   let redraw, worker, raf = 0, paused = false, last = 0, elapsed = 0, pending = false
@@ -31,7 +31,8 @@ export function createPlayer(onError) {
       if (latest) paint(latest)
     }
     function paint(data) {
-      offsets ??= frameOffsets(strands, rows, skip, layout, data.matrix, shift)
+      offsets ??= frameOffsets(strands, rows, skip, layout, data.matrix,
+        previewShift(settings.id, shift, strands, settings.angle))
       draw(data.rgb, offsets)
     }
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })

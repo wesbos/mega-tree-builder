@@ -78,13 +78,7 @@ try {
   assert.ok((await sample()).at(-1).includes('ff416b'))
   await click('effect-pause')
   assert.equal(await page.locator('#face-offset').textContent(), '+10')
-  const initialArtwork = (await sample()).at(-1)
-  await click('face-offset')
   const centered = (await sample()).at(-1)
-  for (let i = 0; i < 7200; i += 144) {
-    const line = centered.slice(i, i + 144)
-    assert.equal(initialArtwork.slice(i, i + 144), line.slice(-60) + line.slice(0, -60))
-  }
   await click('face-right')
   const rotated = (await sample()).at(-1)
   for (let row = 0; row < 50; row++) {
@@ -93,7 +87,7 @@ try {
     assert.equal(rotated.slice(i, i + 144), line.slice(-6) + line.slice(0, -6))
   }
   assert.equal(rotated.slice(7200), centered.slice(7200))
-  assert.equal(await page.locator('#face-offset').textContent(), '+1')
+  assert.equal(await page.locator('#face-offset').textContent(), '+11')
   await click('face-offset')
   assert.equal((await sample()).at(-1), centered)
   await click('effect-pause')
@@ -103,7 +97,7 @@ try {
     ['Image', 53, '+10', 'face-right'],
     ['Scrolling Text', 122, '+10', 'face-left'],
     ['Image', 53, '+11'],
-    ['Monster', -11, 'Center'],
+    ['Monster', -11, '+10'],
   ]) {
     await click('effect-trigger')
     await page.locator('#effect-search').fill(name)

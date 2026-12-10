@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { effects, frameOffsets, samplingLayout } from '../src/wled/catalog.js'
+import { effects, frameOffsets, samplingLayout, previewShift } from '../src/wled/catalog.js'
 import { describeController, nativeCommand, isNative, liveFrame } from '../src/wled/output.js'
 import { ddpPackets } from '../server/wled.js'
 
@@ -102,16 +102,29 @@ test('preview and stream rotate the same whole strands without moving the star',
   for (const matrix of [true, false]) {
     const d = { w, h, extra: 40 }
     const original = liveFrame(d, rgb, matrix)
-    for (const shift of [-25, -1, 0, 1, 24, 49]) {
+    for (const shift of [-25, -1, 0, 1, 9, 10, 11, 24, 49]) {
       const output = liveFrame(d, rgb, matrix, shift)
-      const preview = frameOffsets(w, h, 1, layout, matrix, shift)
+      const preview = frameOffsets(w, h, 1, layout, matrix, previewShift(53, shift, w, 360))
       for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
         const dest = 3 * (y * w + x)
         const src = 3 * (y * w + (x - shift + 3 * w) % w)
         assert.equal(output[dest], original[src])
-        assert.equal(output[dest], rgb[preview[x * h + h - 1 - y]])
+        // The model's front strand 12 corresponds to physical column 22.
+        const modelStrand = (x - 10 + w) % w
+        assert.equal(output[dest], rgb[preview[modelStrand * h + h - 1 - y]])
       }
       assert.deepEqual(output.slice(w * h * 3), original.slice(w * h * 3))
     }
   }
+})
+
+test('the star marks physical +10 while preview rotations stay relative to the audience', () => {
+  for (const id of [-100, -101, 53, 122, -11]) {
+    for (const shift of [9, 10, 11]) {
+      assert.equal(previewShift(id, shift, 24, 360), shift - 10)
+      assert.equal(previewShift(id, shift, 16, 180), shift - 10)
+    }
+  }
+  assert.equal(previewShift(-2, 0, 24, 360), -10)
+  assert.equal(previewShift(-2, 0, 16, 180), 0)
 })
