@@ -6,8 +6,8 @@ import { strandAngle } from '../model.js'
 
 // Negative IDs identify local looks in saved builds. Firmware IDs start at zero.
 export const treeLooks = [
-  { id: -1, name: 'Aurora · custom', pattern: 'aurora', thumbnail: 169 },
-  { id: -2, name: 'Candy cane · custom', pattern: 'candy', thumbnail: 170 },
+  { id: -1, name: 'Aurora · custom', pattern: 'aurora', previewMs: 0 },
+  { id: -2, name: 'Candy cane · custom', pattern: 'candy', previewMs: 0 },
   { id: -3, name: 'Stacking garlands', pattern: 'garlands', previewMs: 4650 },
   { id: -4, name: 'Crossed spirals', pattern: 'spirals', previewMs: 1700 },
   { id: -5, name: 'Snow accumulation', pattern: 'snowbank', previewMs: 9400 },
@@ -20,7 +20,7 @@ export const treeLooks = [
   ...characterLooks,
 ]
 
-const auroraStops = [0x16ffab, 0x00b8ff, 0x203bff, 0xa42bff, 0xfb2999, 0x6644ff, 0x16ffab]
+const auroraStops = [0x00ff00, 0x00b8ff, 0x203bff, 0xa42bff, 0xfb2999, 0x6644ff, 0x00ff00]
 const tau = Math.PI * 2
 
 function toLinear(byte) {
@@ -48,7 +48,7 @@ export function treeLookColor(pattern, heightRatio, angleRadians, timeMs = 0) {
   if (pattern === 'warm') return 0xffb869
   if (pattern === 'candy') {
     const stripe = heightRatio * 19 + angleRadians * 2 - tau * ((timeMs % 5200) / 5200)
-    return Math.sin(stripe) > 0 ? 0xff2241 : 0xffebd9
+    return Math.sin(stripe) > 0 ? 0xff0000 : 0xffebd9
   }
   const phase = heightRatio * 1.32 + angleRadians / tau * 0.72 + 0.04 - (timeMs % 14000) / 14000
   return auroraPalette[Math.floor((phase - Math.floor(phase)) * auroraPalette.length)]

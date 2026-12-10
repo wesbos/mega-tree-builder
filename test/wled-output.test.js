@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { effects, frameOffsets, samplingLayout, previewShift } from '../src/wled/catalog.js'
 import { describeController, nativeCommand, isNative, liveFrame } from '../src/wled/output.js'
-import { ddpPackets } from '../server/wled.js'
+import { ddpPackets, streamGamma } from '../server/wled.js'
 
 const fixture = {
   info: { leds: { matrix: { w: 26, h: 50 }, count: 1340 }, ver: '0.15.4' },
@@ -156,4 +156,23 @@ test('brightness reads and writes only master state, including off and invalid r
   assert.equal((await send(40)).data.brightness, 40)
   assert.equal((await send(0)).data.brightness, 0)
   assert.deepEqual(commands, [{ on: true, bri: 102, tt: 0, v: true }, { on: false, tt: 0, v: true }])
+})
+
+test('DDP matches native color gamma once and leaves held frames and packet headers intact', () => {
+  const config = (col, bypass) => ({ light: { gc: { col } }, if: { live: { 'no-gc': bypass } } })
+  assert.equal(streamGamma(config(2.2, false)), null)
+  assert.equal(streamGamma(config(1, true)), null)
+  assert.equal(streamGamma({}), null)
+  const gamma = streamGamma(config(2.2, true))
+  const source = Buffer.alloc(3720, Buffer.from([255, 128, 0]))
+  const original = Buffer.from(source)
+  const raw = ddpPackets(source)
+  const corrected = ddpPackets(source, gamma)
+  assert.deepEqual(source, original)
+  assert.deepEqual(ddpPackets(source, gamma), corrected)
+  for (const [i, packet] of corrected.entries()) {
+    assert.deepEqual(packet.subarray(0, 10), raw[i].subarray(0, 10))
+    assert.deepEqual([...packet.subarray(10, 13)], [255, 56, 0])
+    assert.deepEqual([...packet.subarray(-3)], [255, 56, 0])
+  }
 })

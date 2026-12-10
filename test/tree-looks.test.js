@@ -89,3 +89,13 @@ test('directional artwork gets rotation controls, repeating patterns do not', ()
   for (const id of [-8, -11, 53, 82, 122, 186]) assert.ok(isArtwork(id))
   for (const id of [undefined, -2, -1, 9, 83, 84]) assert.ok(!isArtwork(id))
 })
+
+test('candy stripes use pure red and evergreen branches have no blue cast', () => {
+  const frame = id => makeSimulation({ id, width: 24, height: 50, angle: 360 }).frame(1000)
+  const colors = rgb => new Set(Buffer.from(rgb).toString('hex').match(/.{6}/g))
+  assert.deepEqual(colors(frame(-2)), new Set(['ff0000', 'ffebd9']))
+  const greens = [...colors(frame(-6))].filter(hex => hex.startsWith('00'))
+  assert.ok(greens.length > 5)
+  assert.ok(greens.every(hex => hex.endsWith('00')))
+  assert.ok(colors(frame(-9)).has('00d200'))
+})

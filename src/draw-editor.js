@@ -2,7 +2,7 @@ import { createDrawing, drawingId, stroke } from './wled/drawing.js'
 
 const $ = id => document.getElementById(id)
 const storageKey = 'mega-tree-paint-v1'
-const colors = ['#ff254c', '#ff8215', '#ffe533', '#25f675', '#00eaff', '#316aff', '#af56ff', '#ff49ad', '#ffffff']
+const colors = ['#ff0000', '#ff8215', '#ffe533', '#00ff00', '#00eaff', '#316aff', '#af56ff', '#ff49ad', '#ffffff']
 const erase = [0, 0, 0]
 
 export function mountDrawing({ choose, preview, wrap }) {

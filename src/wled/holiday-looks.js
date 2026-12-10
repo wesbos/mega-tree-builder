@@ -24,7 +24,7 @@ function garlands(time) {
     const moving = settled < 7 ? Math.abs(h - drop - swag) : 1
     const distance = Math.min(stacked, moving)
     const glow = clamp(1 - distance / .045) * fade
-    return blend(0x012214, Math.cos(8 * a) > .55 ? 0xffe7a0 : 0xffa220, glow)
+    return blend(0x002200, Math.cos(8 * a) > .55 ? 0xffe7a0 : 0xffa220, glow)
   }
 }
 
@@ -33,11 +33,11 @@ function spirals(time) {
   return (h, a) => {
     const red = clamp((.15 - waveDistance(h * 2.5 + a / tau - turn)) * 17)
     const gold = clamp((.15 - waveDistance(h * 2.5 - a / tau + turn)) * 17)
-    return blend(blend(blend(0x130315, 0xff1534, red), 0xffb22b, gold), 0xfff1bb, red * gold)
+    return blend(blend(blend(0x130315, 0xff0000, red), 0xffb22b, gold), 0xfff1bb, red * gold)
   }
 }
 
-const rainbowBands = [0xff2741, 0xff791e, 0xffd336, 0x1ad276, 0x16bfdc, 0x435bfa, 0xb33eef]
+const rainbowBands = [0xff0000, 0xff791e, 0xffd336, 0x00d200, 0x16bfdc, 0x435bfa, 0xb33eef]
 function rainbow(time) {
   const step = rainbowBands.length
   return h => {
@@ -57,7 +57,7 @@ function goldShimmer(time) {
 }
 
 function evergreen(time) {
-  const lights = [0xff2721, 0xffc735, 0x29aeff, 0xfd4180]
+  const lights = [0xff0000, 0xffc735, 0x29aeff, 0xfd4180]
   const phase = time / 1200
   return (h, a, x) => {
     const branch = h * 5 - .38 * Math.abs(2 * fract(a * 3 / Math.PI) - 1)
@@ -67,7 +67,7 @@ function evergreen(time) {
       const color = lights[((x + tier + 8) % 4 + 4) % 4]
       return blend(0x573e22, color, .68 + .32 * Math.sin(phase * 3 + x + tier))
     }
-    return blend(0x012517, 0x11bb4c, (1 - edge) ** 3 * (.85 + .15 * Math.sin(a * 3 - phase)))
+    return blend(0x002500, 0x00bb00, (1 - edge) ** 3 * (.85 + .15 * Math.sin(a * 3 - phase)))
   }
 }
 

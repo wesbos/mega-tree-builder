@@ -1,6 +1,7 @@
 import { createEffectSim, supports2D } from '@wiillownet/wled-fx-sim'
 import { GifReader } from 'omggif'
 import { effects } from './catalog.js'
+import { effectColors } from './output.js'
 import { treeLooks, treeLookSimulation } from './tree-looks.js'
 
 function gifFrame(bytes, width, height) {
@@ -84,7 +85,7 @@ export function makeSimulation({ id, width, height, length, text, gif, angle, cu
     sx: sourceId === 104 ? 190 : settings.sx, ix: settings.ix, pal: settings.pal ?? 6,
     custom1: settings.c1 ?? 128, custom2: settings.c2 ?? 128, custom3: settings.c3 ?? 16,
     check1: !!settings.o1, check2: !!settings.o2, check3: !!settings.o3,
-    colors: [[255, 50, 18], [0, 0, 0], [90, 255, 114]],
+    colors: effectColors(),
   })
   const pixels = new Uint8Array(sim.length * 3)
   return { matrix: supports2D(sourceId), frame(time) {

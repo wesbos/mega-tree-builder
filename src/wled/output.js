@@ -1,3 +1,7 @@
+export function effectColors() {
+  return [[255, 0, 0], [0, 0, 0], [0, 255, 0]]
+}
+
 // Only emit segment edits. Keep WLED's brightness, power limiter, mapping and outputs intact.
 export function describeController({ info, state, effects }) {
   const { w, h } = info.leds.matrix ?? {}
@@ -33,7 +37,7 @@ export function nativeCommand(device, effect, includeStar) {
     sx: effect.id === 104 ? 190 : s.sx ?? 128, ix: s.ix ?? 128,
     c1: s.c1 ?? 128, c2: s.c2 ?? 128, c3: s.c3 ?? 16,
     o1: !!s.o1, o2: !!s.o2, o3: !!s.o3, m12: s.m12 ?? 0,
-    col: [[255, 50, 18], [0, 0, 0], [90, 255, 114]],
+    col: effectColors(),
   })) }
 }
 

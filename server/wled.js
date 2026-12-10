@@ -3,14 +3,26 @@ import { isIPv4 } from 'node:net'
 import { effects } from '../src/wled/catalog.js'
 import { describeController, nativeCommand } from '../src/wled/output.js'
 
-export function ddpPackets(frame) {
+// WLED can bypass color gamma for realtime input. Match its native RGB
+// transfer curve only in that case, without altering the cached source frame.
+export function streamGamma(cfg) {
+  const exponent = cfg.light?.gc?.col
+  if (!cfg.if?.live?.['no-gc'] || !Number.isFinite(exponent) || exponent <= 1 || exponent > 3) return null
+  return Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * (i / 255) ** exponent))
+}
+
+export function ddpPackets(frame, gamma = null) {
   const packets = []
   for (let i = 0; i < frame.length; i += 1440) {
     const rgb = frame.subarray(i, i + 1440)
     const header = Buffer.from([i + rgb.length === frame.length ? 0x41 : 0x40, 0, 0x0b, 1, 0, 0, 0, 0, 0, 0])
     header.writeUInt32BE(i, 4)
     header.writeUInt16BE(rgb.length, 8)
-    packets.push(Buffer.concat([header, rgb]))
+    const packet = Buffer.concat([header, rgb])
+    if (gamma) {
+      for (let j = header.length; j < packet.length; j++) packet[j] = gamma[packet[j]]
+    }
+    packets.push(packet)
   }
   return packets
 }
@@ -18,10 +30,10 @@ export function ddpPackets(frame) {
 export function installWled(server, { origin, createPlayback } = {}) {
   const host = process.env.WLED_IP || '192.168.1.188'
   if (!isIPv4(host)) throw Error('WLED_IP must be an IPv4 address.')
-  let socket, frameBytes = 0
+  let socket, frameBytes = 0, gamma = null
   async function send(frame) {
     socket ??= createSocket('udp4')
-    await Promise.all(ddpPackets(frame).map(packet => new Promise((resolve, reject) =>
+    await Promise.all(ddpPackets(frame, gamma).map(packet => new Promise((resolve, reject) =>
       socket.send(packet, 4048, host, error => error ? reject(error) : resolve()))))
   }
   const playback = createPlayback?.(send)
@@ -85,12 +97,14 @@ export function installWled(server, { origin, createPlayback } = {}) {
       }
       if (req.url === '/start') {
         const device = await read()
-        const live = (await api('/cfg')).if?.live
+        const cfg = await api('/cfg')
+        const live = cfg.if?.live
         if (!live?.en || live.mso || live.maxbri || live.offset || live.dmx?.addr !== 1)
           throw Error('Check WLED realtime input, mapping, offset and brightness overrides.')
         if (!device.on) throw Error('Turn on WLED before streaming.')
         if (device.live) throw Error('WLED is receiving live data. Stop that source first.')
         if (playback) device.session = playback.start(device)
+        gamma = streamGamma(cfg)
         frameBytes = (device.w * device.h + device.extra) * 3
         return reply(200, device)
       }
