@@ -167,7 +167,7 @@ ${
       }. Slide the halves straight together until both ends seat (20 mm insertion), then snug the two receiving screws.
 3. On the ground beside the rim, slide all three spokes fully into the centre hub. Lower the hub and parked spokes together into the centre of the closed rim. Align each spoke with its corner socket. Slide each tube outward ${mm(
         base.spokeStart - sockets.spokeStop
-      )} mm to its outer stop. Each end now has 25 mm of engagement. Snug both set screws on each spoke before fitting the mast.`
+      )} mm to its outer stop. The centre hub now grips ${mm(base.hubMouth - base.spokeStart)} mm of each spoke and the corner grips 25 mm. Snug both set screws on each spoke before fitting the mast.`
     : `2. Assemble three independent perimeter arcs on the ground. Each arc contains one spoke corner. Push every square-cut pipe AXIALLY into its female elbow to its stop. Each arc ends at two half rails. Park a sliding union fully on one bare half at each of the three breaks (use the longer exposed side).
 3. Seat the three spokes in the centre hub. Bring each finished arc inward from outside and slide its spoke corner onto its spoke. At each break align the ends with a 1 mm gap, then centre the 40 mm sleeve over them (19.5 mm overlap per end). Tighten both sleeve screws. The closed elbows stay intact throughout assembly.`
 }

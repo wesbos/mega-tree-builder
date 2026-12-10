@@ -185,7 +185,7 @@ export function addAssembly(parent, p, assembly, meshes) {
         here.clone().addScaledVector(ray, -sockets.spokeStop)
       )
       if (base.bridgeEdges.length) {
-        retainingScrew(centre.clone().addScaledVector(ray, base.hubMouth - 10))
+        retainingScrew(centre.clone().addScaledVector(ray, base.hubScrewPosition))
         retainingScrew(
           here.clone().addScaledVector(ray, -(sockets.spokeMouth - 10))
         )

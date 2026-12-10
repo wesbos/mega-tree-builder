@@ -121,7 +121,14 @@ export function designBase(p, f, radius) {
   const bridgeEdges = regular && n % 2 === 0 && roomForParking ? [0, n / 2] : []
   const spokeStart =
     sockets.spokeStop + (bridgeEdges.length ? parkingTravel : 0)
-  const hubMouth = spokeStart + spokeEngagement
+  // Grow the hub outward around the existing cut tubes. Preserve the blind
+  // stops and parking travel, and leave exposed EMT between opposing mouths.
+  const originalMouth = spokeStart + spokeEngagement
+  const roomAtRim = Math.min(...braceIndices.map((i) => length(vertices[i]))) - sockets.spokeMouth - 6
+  const hubRadius = (f.od + f.clearance) / 2 + 9
+  const roomOnBed = Math.sqrt(Math.max(0, ((f.bed - 2) / 2) ** 2 - hubRadius ** 2))
+  const hubMouth = Math.max(originalMouth, Math.min(originalMouth + 25, roomAtRim, roomOnBed))
+  const hubScrewPosition = originalMouth - 10
   if (!bridgeEdges.length) {
     // A split in each braced sector breaks each rigid loop. Fully park the sleeve
     // on one cut end, bring the free ends together, then slide it over the butt.
@@ -201,6 +208,7 @@ export function designBase(p, f, radius) {
     bridgeEdges,
     spokeStart,
     hubMouth,
+    hubScrewPosition,
     braceIndices,
     designs: [...designs.values()],
   }

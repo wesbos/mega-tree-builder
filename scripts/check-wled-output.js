@@ -1,0 +1,105 @@
+// Exercise the actual picker and output worker without sending anything to hardware.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+await server.listen()
+let browser
+try {
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' })
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  const device = { w: 24, h: 50, extra: 40, trees: [0, 2, 3], star: 1, on: true, host: 'mock', brightness: 50,
+    version: '0.15.4', current: 'Twinkleup', effects: { 9: 'Rainbow' } }
+  let frames = 0, command, starts = 0
+  const received = []
+  async function sample(n = 6) {
+    const offset = received.length
+    const deadline = Date.now() + 5000
+    while (received.length < offset + n && Date.now() < deadline)
+      await new Promise(resolve => setTimeout(resolve, 25))
+    assert.ok(received.length >= offset + n, 'Expected continuous DDP frames')
+    return received.slice(offset, offset + n)
+  }
+  await page.route('**/api/wled**', async route => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    if (path.endsWith('/start')) starts++
+    if (path.endsWith('/frame')) {
+      assert.equal(req.postDataBuffer().length, 3720)
+      received.push(req.postDataBuffer().toString('hex'))
+      frames++
+      return route.fulfill({ status: 204 })
+    }
+    if (path.endsWith('/effect')) command = JSON.parse(req.postData())
+    return route.fulfill({ json: { ...device, live: frames > 0 } })
+  })
+  await page.goto(server.resolvedUrls.local[0])
+  const click = id => page.locator('#' + id).click({ timeout: 7000 })
+  await click('wled-open')
+  await click('wled-stream')
+  await page.getByText('WLED confirmed realtime input.').waitFor({ timeout: 10000 })
+  assert.ok(frames > 1)
+  await page.keyboard.press('Escape')
+  const initial = received.at(-1)
+  await click('effect-trigger')
+  await page.locator('#effect-search').fill('Candy cane')
+  const candy = page.locator('ui-combobox-item[value="-2"]')
+  await candy.hover({ timeout: 5000 })
+  assert.ok((await sample()).every(frame => frame === initial), 'Hover must stay local')
+  await candy.click()
+  await page.keyboard.press('Escape')
+  const moving = await sample(10)
+  assert.ok(new Set(moving).size > 2)
+  assert.match(moving.at(-1), /^(ff2241|ffebd9){1200}(ffdba5){40}$/)
+  await click('effect-pause')
+  const held = (await sample(9)).slice(2)
+  assert.equal(new Set(held).size, 1, 'Pause must continue sending the same frame')
+  await click('effect-pause')
+  assert.ok(new Set(await sample()).size > 1, 'Play must resume motion')
+  await click('effect-next')
+  assert.doesNotMatch((await sample()).at(-1), /^(ff2241|ffebd9){1200}/)
+  await click('effect-back')
+  assert.match((await sample()).at(-1), /^(ff2241|ffebd9){1200}/)
+  await click('effect-trigger')
+  await page.locator('#effect-search').fill('Monster')
+  await page.locator('ui-combobox-item[value="-8"]').click()
+  await page.keyboard.press('Escape')
+  const monster = (await sample(15)).slice(3)
+  assert.ok(monster.every(frame => frame.includes('783df4') && frame.includes('c50931')))
+  assert.ok(new Set(monster).size > 1)
+  await page.locator('#lyric-file').setInputFiles({
+    name: 'mouths.xtiming', mimeType: 'application/xml',
+    buffer: Buffer.from('<timing><EffectLayer><Effect label="AI" starttime="0" endtime="2000"/></EffectLayer></timing>'),
+  })
+  await page.getByText(/1 mouth cue/).waitFor({ timeout: 3500 })
+  assert.ok((await sample()).at(-1).includes('ff416b'))
+  await click('face-right')
+  assert.equal(await page.locator('#face-offset').textContent(), '+1')
+  await click('face-offset')
+  await click('face-demo')
+  await page.getByText(/Silent demo/).waitFor({ timeout: 3500 })
+  assert.equal(starts, 1)
+  await click('wled-open')
+  await click('wled-stop')
+  const count = frames
+  await page.keyboard.press('Escape')
+  await click('effect-trigger')
+  await page.locator('#effect-search').fill('Rainbow')
+  await page.locator('ui-combobox-item[value="9"]').click({ timeout: 5000 })
+  await page.keyboard.press('Escape')
+  assert.equal(frames, count)
+  assert.equal(command, undefined)
+  frames = 0
+  await click('wled-open')
+  await click('wled-star')
+  await click('wled-send')
+  await page.getByText('Rainbow confirmed on tree and star.').waitFor({ timeout: 5000 })
+  assert.deepEqual(command, { id: 9, star: true })
+  assert.deepEqual(errors, [])
+  console.log('Mock controller received', count, 'frames and the native Rainbow command.')
+} finally {
+  await browser?.close()
+  await server.close()
+}

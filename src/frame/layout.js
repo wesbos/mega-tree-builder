@@ -28,6 +28,7 @@ export function savedHardware() {
   }
 }
 const tau = 2 * Math.PI
+/** @returns {[number, number]} */
 export const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)]
 export const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 export const mod = (x, m) => ((x % m) + m) % m

@@ -1,3 +1,6 @@
+import { createSceneMotion } from './scene-motion.js'
+import { treeLookColor } from './wled/tree-looks.js'
+import { createPlayer } from './wled/player.js'
 import { jointViews } from './frame/joint-views.js'
 import { savedHardware } from './frame/layout.js'
 import * as T from 'three'
@@ -21,32 +24,15 @@ const up = new T.Vector3(0, 1, 0)
 const vec = (x, y, z) => new T.Vector3(x, y, z)
 const material = (color, roughness, metalness = 0) =>
   new T.MeshStandardMaterial({ color, roughness, metalness })
-const aurora = [
-  '#16ffab',
-  '#00b8ff',
-  '#203bff',
-  '#a42bff',
-  '#fb2999',
-  '#6644ff',
-  '#16ffab',
-].map((c) => new T.Color(c))
-
-function lightColor(pattern, t, angle) {
-  if (pattern === 'warm') return new T.Color('#ffb869')
-  if (pattern === 'candy')
-    return new T.Color(Math.sin(t * 19 + angle * 2) > 0 ? '#ff2241' : '#ffebd9')
-  const phase =
-    T.MathUtils.euclideanModulo(
-      t * 1.32 + (angle / (2 * Math.PI)) * 0.72 + 0.04,
-      1,
-    ) *
-    (aurora.length - 1)
-  return aurora[Math.floor(phase)]
-    .clone()
-    .lerp(aurora[Math.floor(phase) + 1], phase % 1)
+function lightColor(pattern, heightRatio, angle) {
+  return new T.Color(treeLookColor(pattern, heightRatio, angle))
 }
 
-export function createPreview(container, personEnabled) {
+export function createPreview(container, personEnabled, onEffectError) {
+  const player = createPlayer(onEffectError)
+  const samplePlayer = createPlayer(onEffectError)
+  const linear = Float32Array.from({ length: 256 }, (_, i) => new T.Color(i / 255, 0, 0).convertSRGBToLinear().r)
+  let effectSettings, sampleSettings, playOnTree, auditionOnTree, paused = false
   const renderer = new T.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance',
@@ -77,6 +63,7 @@ export function createPreview(container, personEnabled) {
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
   const render = () => composer.render()
+  const motion = createSceneMotion(scene, render)
   controls.addEventListener('change', render)
   const ambient = new T.HemisphereLight('#dae6ff', '#536341', 1.2)
   const key = new T.DirectionalLight('#dce6ff', 1.6)
@@ -169,13 +156,34 @@ export function createPreview(container, personEnabled) {
     )
     personHalfWidth = ((bounds.max.x - bounds.min.x) * scale) / 2
     person.add(figure)
+    motion.attach(figure)
     positionPerson()
     render()
   })
   function positionPerson() {
     person.position.x = modelWidth / 2 + 0.26 + personHalfWidth
     person.visible = personEnabled && !inspection
+    motion.showPerson(person.visible)
   }
+  const pointerStart = new T.Vector2()
+  const raycaster = new T.Raycaster()
+  renderer.domElement.addEventListener('pointerdown', event => {
+    pointerStart.set(event.clientX, event.clientY)
+  })
+  renderer.domElement.addEventListener('pointerup', event => {
+    if (!person.visible || !event.isPrimary || event.button !== 0 ||
+        Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 4) return
+    const rect = renderer.domElement.getBoundingClientRect()
+    raycaster.setFromCamera(new T.Vector2(
+      2 * (event.clientX - rect.left) / rect.width - 1,
+      1 - 2 * (event.clientY - rect.top) / rect.height,
+    ), camera)
+    const bounds = new T.Box3(
+      vec(person.position.x - personHalfWidth, 0, -.22),
+      vec(person.position.x + personHalfWidth, personHeight, .22),
+    )
+    if (raycaster.ray.intersectsBox(bounds)) motion.startDance()
+  })
   let brightness = 65,
     applyLighting
   let inspection = false,
@@ -262,6 +270,8 @@ export function createPreview(container, personEnabled) {
     render()
   }
   function update(p, pattern, fit) {
+    player.stop()
+    samplePlayer.stop()
     settleFrame?.(false)
     frameReady = new Promise(resolve => { settleFrame = resolve })
     latest = p
@@ -638,6 +648,7 @@ export function createPreview(container, personEnabled) {
         )
       }
     }
+    motion.setScale(Math.max(modelWidth, modelHeight, personHeight), renderer.getPixelRatio())
     const glowGeo = new T.BufferGeometry()
     glowGeo.setAttribute(
       'position',
@@ -695,7 +706,54 @@ export function createPreview(container, personEnabled) {
       glow.uniforms.haloStrength.value = gain * (1 + 0.45 * spacing)
       fieldTint.value.copy(spillColor).multiplyScalar(gain)
     }
+    playOnTree = (engine, settings) => {
+      if (inspection || !settings) {
+        engine.stop()
+        return
+      }
+      const bulb = lamps.instanceColor
+      const halo = glowGeo.attributes.color
+      engine.start({ ...settings, angle: p.angle }, p.strands, m.perStrand, skip, (rgb, offsets) => {
+        if (engine === player && sampleSettings) return
+        let red = 0, green = 0, blue = 0
+        for (let n = 0; n < offsets.length; n++) {
+          const offset = offsets[n]
+          const r = linear[rgb[offset]], g = linear[rgb[offset + 1]], b = linear[rgb[offset + 2]]
+          bulb.setXYZ(n, r, g, b)
+          halo.setXYZ(n, r, g, b)
+          red += r
+          green += g
+          blue += b
+        }
+        bulb.needsUpdate = halo.needsUpdate = true
+        spillColor.setRGB(red / offsets.length, green / offsets.length, blue / offsets.length)
+        fieldTint.value.copy(spillColor).multiplyScalar(brightness / 100)
+        motion.requestFrame()
+      })
+    }
+    let previousFrame
+    auditionOnTree = () => {
+      samplePlayer.stop()
+      if (inspection) return
+      const bulb = lamps.instanceColor, halo = glowGeo.attributes.color
+      if (sampleSettings) {
+        player.pause(true)
+        previousFrame ??= { colors: bulb.array.slice(), spill: spillColor.clone() }
+        playOnTree(samplePlayer, sampleSettings)
+      } else if (previousFrame) {
+        bulb.array.set(previousFrame.colors)
+        halo.array.set(previousFrame.colors)
+        bulb.needsUpdate = halo.needsUpdate = true
+        spillColor.copy(previousFrame.spill)
+        previousFrame = null
+        applyLighting()
+        render()
+        player.pause(paused)
+      }
+    }
     applyLighting()
+    playOnTree(player, effectSettings)
+    if (sampleSettings) auditionOnTree()
     if (focus !== 'tree' && !inspection) focusFrame()
     else if (fit) frame(fit === 'reset')
     else render()
@@ -703,6 +761,38 @@ export function createPreview(container, personEnabled) {
   }
   return {
     update,
+    dance: motion.startDance,
+    cameraView: () => ({ position: camera.position.toArray(), target: controls.target.toArray() }),
+    moveCamera({ leftDegrees, upDegrees, panX, panY, zoom }) {
+      if (leftDegrees) controls.rotateLeft(T.MathUtils.degToRad(leftDegrees))
+      if (upDegrees) controls.rotateUp(T.MathUtils.degToRad(upDegrees))
+      if (panX || panY) controls.pan(panX ?? 0, panY ?? 0)
+      if (zoom) controls.dollyIn(1 / zoom)
+    },
+    toggleSnow: motion.toggleSnow,
+    setEffect(settings) {
+      effectSettings = settings
+      playOnTree?.(player, settings)
+    },
+    audition(settings) {
+      sampleSettings = settings
+      auditionOnTree?.()
+    },
+    pauseEffect(value) {
+      paused = value
+      player.pause(value || !!sampleSettings)
+    },
+    previewImage(maxEdge) {
+      if (renderer.getContext().isContextLost()) throw Error('The 3D preview lost its WebGL context.')
+      const source = renderer.domElement
+      const scale = Math.min(1, maxEdge / Math.max(source.width, source.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(source.width * scale))
+      canvas.height = Math.max(1, Math.round(source.height * scale))
+      render()
+      canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height)
+      return { width: canvas.width, height: canvas.height, image: canvas.toDataURL('image/jpeg', .8) }
+    },
     async capture() {
       await new Promise(requestAnimationFrame)
       await assetsReady

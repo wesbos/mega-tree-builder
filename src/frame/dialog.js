@@ -6,7 +6,7 @@ export function setupFrameDialog(tree, refreshPreview, capturePreview) {
   const dialog = $('frame-dialog'),
     form = $('frame-options'),
     status = $('frame-status')
-  let currentWorker
+  let cancelExport
   function settings() {
     return Object.fromEntries(
       Object.keys(hardware).map((key) => [
@@ -27,17 +27,17 @@ export function setupFrameDialog(tree, refreshPreview, capturePreview) {
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 60000)
   }
+  function currentCutSheet() {
+    if (!form.checkValidity()) throw Error('Check the hardware measurements.')
+    return cutSheet(frameLayout(tree, settings())).text
+  }
+  function downloadCutSheet() {
+    download(new Blob([currentCutSheet()], { type: 'text/plain;charset=utf-8' }), 'CUT-SHEET.txt')
+    return 'CUT-SHEET.txt'
+  }
   $('frame-cut-sheet').onclick = () => {
     if (!form.reportValidity()) return
-    try {
-      const sheet = cutSheet(frameLayout(tree, settings()))
-      download(
-        new Blob([sheet.text], { type: 'text/plain;charset=utf-8' }),
-        'CUT-SHEET.txt'
-      )
-    } catch (error) {
-      status.textContent = error.message
-    }
+    try { downloadCutSheet() } catch (error) { status.textContent = error.message }
   }
   function update() {
     if (!form.checkValidity()) {
@@ -69,12 +69,9 @@ export function setupFrameDialog(tree, refreshPreview, capturePreview) {
     dialog.showModal()
   }
   $('frame-close').onclick = () => dialog.close()
-  dialog.onclose = () => {
-    currentWorker?.terminate()
-    currentWorker = null
-    form.querySelector('fieldset').disabled = false
-    $('frame-generate').disabled = false
-  }
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) cancelExport?.()
+  })
   form.oninput = () => {
     update()
     if (form.checkValidity()) {
@@ -87,57 +84,53 @@ export function setupFrameDialog(tree, refreshPreview, capturePreview) {
       refreshPreview()
     }
   }
-  form.onsubmit = async (e) => {
-    e.preventDefault()
-    if (currentWorker) return
-    const config = { ...tree },
-      f = settings()
+  async function generate(signal) {
+    if (cancelExport) throw Error('A frame kit is already being generated.')
+    if (!form.checkValidity()) throw Error('Check the hardware measurements.')
+    signal?.throwIfAborted()
+    const config = { ...tree }, measurements = settings()
+    frameLayout(config, measurements)
     try {
-      frameLayout(config, f)
-    } catch (error) {
-      status.textContent = error.message
-      return
-    }
-    try {
-      localStorage.setItem('tree-frame-direct-wrap', JSON.stringify(f))
+      localStorage.setItem('tree-frame-direct-wrap', JSON.stringify(measurements))
     } catch {}
-    status.textContent =
-      'Generating printable parts and checking the mesh and bed dimensions…'
+    const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+    status.textContent = 'Generating printable parts and checking the mesh and bed dimensions…'
     form.querySelector('fieldset').disabled = true
     $('frame-generate').disabled = true
-    function finish(message) {
-      currentWorker?.terminate()
-      currentWorker = null
+    try {
+      const result = await new Promise((resolve, reject) => {
+        cancelExport = () => reject(new DOMException('Frame generation cancelled.', 'AbortError'))
+        signal?.addEventListener('abort', cancelExport, { once: true })
+        worker.onerror = event => reject(Error('Frame generation failed. ' + event.message))
+        worker.onmessage = ({ data }) => data.error ? reject(Error(data.error)) : resolve(data)
+        const cancelThisJob = cancelExport
+        capturePreview().then(({ screenshot, joints }) => {
+          if (cancelExport !== cancelThisJob) return
+          if (Object.keys(config).some(key => config[key] !== tree[key])) throw Error('Tree dimensions changed during capture. Export the updated tree.')
+          worker.postMessage({ tree: config, hardware: measurements, screenshot, joints }, [screenshot.buffer, joints.buffer])
+        }).catch(reject)
+      })
+      download(new Blob([result.zip], { type: 'application/zip' }), result.filename)
+      status.textContent = 'Kit downloaded. CUT-SHEET.txt lists what to buy and cut. ASSEMBLY.txt has print quantities and assembly steps.'
+      return result.filename
+    } catch (error) {
+      status.textContent = error.message
+      throw error
+    } finally {
+      worker.terminate()
+      signal?.removeEventListener('abort', cancelExport)
+      cancelExport = null
       form.querySelector('fieldset').disabled = false
       $('frame-generate').disabled = false
-      status.textContent = message
     }
-    currentWorker = new Worker(new URL('./worker.js', import.meta.url), {
-      type: 'module',
-    })
-    currentWorker.onerror = (e) =>
-      finish('Frame generation failed. ' + e.message)
-    currentWorker.onmessage = ({ data }) => {
-      if (data.error) {
-        finish(data.error)
-        return
-      }
-      download(new Blob([data.zip], { type: 'application/zip' }), data.filename)
-      finish(
-        'Kit downloaded. CUT-SHEET.txt lists what to buy and cut. ASSEMBLY.txt has print quantities and assembly steps.'
-      )
-    }
-    const worker = currentWorker
-    try {
-      const { screenshot, joints } = await capturePreview()
-      if (currentWorker === worker)
-        worker.postMessage({ tree: config, hardware: f, screenshot, joints }, [
-          screenshot.buffer,
-          joints.buffer,
-        ])
-    } catch (error) {
-      if (currentWorker === worker)
-        finish('Kit export failed. ' + error.message)
-    }
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    generate().catch(error => { status.textContent = error.message })
+  }
+  return {
+    settings, currentCutSheet, downloadCutSheet, generate,
+    busy: () => Boolean(cancelExport),
+    cancel: () => cancelExport?.(),
   }
 }

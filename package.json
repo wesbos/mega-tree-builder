@@ -8,12 +8,18 @@
     "build": "npm run check:cad && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test",
-    "check:cad": "tsc -p tsconfig.cad.json"
+    "check:cad": "tsc -p tsconfig.cad.json",
+    "test:webmcp": "npm run build && node scripts/check-webmcp.js"
   },
   "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.17",
+    "@ui-sdk/web": "0.1.0-beta.17",
+    "@w3c/webmcp-polyfill": "0.2.0",
+    "@wiillownet/wled-fx-sim": "0.6.0",
     "fflate": "^0.8.3",
     "lucide": "^1.79.0",
     "manifold-3d": "^3.5.5",
+    "omggif": "1.0.10",
     "three": "^0.187.0",
     "three-mesh-bvh": "^0.10.0"
   },

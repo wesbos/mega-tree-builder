@@ -1,0 +1,103 @@
+import '@ui-sdk/web/combobox'
+import { createAgent, registerTools } from '@ui-sdk/web/agent'
+import { treeLookSimulation } from './tree-looks.js'
+
+function sampleThumbnail(pattern, time) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 56
+  canvas.height = 28
+  const ctx = canvas.getContext('2d')
+  const image = ctx.createImageData(canvas.width, canvas.height)
+  const rgb = treeLookSimulation(pattern, canvas.width, canvas.height, 180).frame(time)
+  for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
+    image.data[j] = rgb[i]
+    image.data[j + 1] = rgb[i + 1]
+    image.data[j + 2] = rgb[i + 2]
+    image.data[j + 3] = 255
+  }
+  ctx.putImageData(image, 0, 0)
+  return 'url(' + canvas.toDataURL() + ')'
+}
+
+export function mountPicker(effects, { choose, audition }) {
+  const root = document.getElementById('effect-picker')
+  const list = document.getElementById('effect-list')
+  const caption = document.getElementById('effect-trigger-label')
+  const names = new Map(effects.map(({ id, name }) => [String(id), name]))
+  root.itemToLabel = value => names.get(value) ?? ''
+  const groups = new Map(['Custom', 'WLED'].map(name => {
+    const group = document.createElement('ui-combobox-group')
+    const heading = document.createElement('ui-combobox-group-label')
+    heading.textContent = name
+    group.append(heading)
+    return [name, group]
+  }))
+  for (const { id, name, pattern, thumbnail = id, previewMs } of effects) {
+    const category = id < 0 ? 'Custom' : 'WLED'
+    const item = document.createElement('ui-combobox-item')
+    item.setAttribute('value', String(id))
+    item.setAttribute('label', name)
+    item.setAttribute('keywords', category)
+    if (previewMs !== undefined) {
+      item.style.setProperty('--thumb', sampleThumbnail(pattern, previewMs))
+      item.style.setProperty('--thumb-size', '100% 100%')
+    } else {
+      item.style.setProperty('--thumb-x', (thumbnail % 10) / 9 * 100 + '%')
+      item.style.setProperty('--thumb-y', Math.floor(thumbnail / 10) / 21 * 100 + '%')
+    }
+    const label = document.createElement('span')
+    label.textContent = name.replace(/ · custom$/, '')
+    item.append(label)
+    groups.get(category).append(item)
+  }
+  list.replaceChildren(...groups.values())
+  // Commit through the controller so the search, highlight and scroll position
+  // stay in place while the user tries several effects.
+  function selectInPlace(event, item) {
+    if (!item || !root.open) return
+    event.preventDefault()
+    event.stopPropagation()
+    root.api.setValue(item.getAttribute('value'))
+  }
+  list.addEventListener('click', event => {
+    selectInPlace(event, event.target.closest('ui-combobox-item'))
+  }, true)
+  document.getElementById('effect-panel').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      selectInPlace(event, list.querySelector('[data-highlighted]:not([hidden])'))
+    }
+  }, true)
+  let syncing = false
+  root.addEventListener('valuechange', event => {
+    if (syncing) return
+    const value = event.detail.value
+    if (value === null || names.has(value)) choose(value === null ? null : Number(value))
+    else event.preventDefault()
+  })
+  root.addEventListener('openchange', ({ detail }) => {
+    if (detail.value) root.query = ''
+    else audition(null)
+  })
+  root.addEventListener('highlight', ({ detail }) => {
+    if (root.open) audition(names.has(detail.value) ? Number(detail.value) : null)
+  })
+  // Re-entering the same item may leave the SDK highlight unchanged.
+  list.addEventListener('pointerover', event => {
+    const item = event.target.closest('ui-combobox-item')
+    if (item && event.pointerType !== 'touch') audition(Number(item.getAttribute('value')))
+  })
+  list.addEventListener('pointerleave', () => audition(null))
+  const unregister = registerTools(createAgent(), { allow: step => !step.confirm })
+  if (import.meta.hot) import.meta.hot.dispose(unregister)
+
+  return function sync(id) {
+    const value = id === null ? null : String(id)
+    syncing = true
+    try {
+      if (root.value !== value) root.value = value
+    } finally {
+      syncing = false
+    }
+    caption.textContent = names.get(value) ?? 'Browse effects'
+  }
+}

@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f7f8f6" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#121a19" />
     <title>Mega Tree Builder</title>
     <link
       rel="icon"
@@ -12,142 +12,102 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <header>
-      <div class="shell bar">
-        <div class="brand">
-          <span class="brandmark" aria-hidden="true"></span>Mega Tree Builder
-        </div>
-        <span class="brand-sub">LED design studio</span>
-        <div class="local"><i class="status-dot"></i> Saved on this device</div>
+    <main id="studio">
+      <div class="stage" id="stage" role="region" aria-label="Interactive tree">
+        <div id="canvas"></div>
       </div>
-    </header>
-    <main class="shell">
-      <div class="intro">
-        <div>
-          <h1>Design your tree</h1>
-          <p>
-            Configure your LED tree and calculate the hardware for your build.
-          </p>
+      <h1 class="brand glass"><span class="brandmark" aria-hidden="true"></span>Mega Tree</h1>
+      <nav class="tools glass" aria-label="Studio tools">
+        <button type="button" id="fit" aria-label="Fit tree to view" data-tooltip="Fit tree to view"><i data-lucide="scan"></i></button>
+        <button type="button" id="view-panel-open" aria-label="View options" data-tooltip="View options" popovertarget="view-panel"><i data-lucide="eye"></i></button>
+        <button type="button" id="snow" aria-pressed="false" aria-label="Snowfall" data-tooltip="Start snow"><i data-lucide="snowflake"></i></button>
+        <button type="button" id="settings-open" aria-label="Configure tree" data-tooltip="Configure tree" popovertarget="settings"><i data-lucide="sliders-horizontal"></i></button>
+        <button type="button" id="frame-open" aria-label="Print frame kit" data-tooltip="Print frame kit"><i data-lucide="printer"></i></button>
+        <button type="button" id="export" aria-label="Export build sheet" data-tooltip="Export build sheet"><i data-lucide="download"></i></button>
+      </nav>
+      <div class="scene-status" aria-live="polite"><span id="view-label"></span><span id="hardware-status"></span></div>
+
+      <section class="effect-dock glass" aria-label="Lighting effects">
+        <ui-combobox id="effect-picker" aria-label="Tree effect" auto-highlight>
+          <ui-combobox-trigger>
+            <button id="effect-trigger" type="button" aria-label="Browse effects">
+              <i data-lucide="sparkles"></i><span id="effect-trigger-label">Browse effects</span><i data-lucide="chevrons-up-down"></i>
+            </button>
+          </ui-combobox-trigger>
+          <ui-combobox-content hidden id="effect-panel" anchor="#effect-trigger" side="top" align="start" side-offset="5">
+            <ui-combobox-input><input id="effect-search" type="search" autofocus
+              autocomplete="off" aria-label="Filter effects" placeholder="Filter effects…"></ui-combobox-input>
+            <ui-combobox-empty>No matching effects.</ui-combobox-empty>
+            <ui-combobox-list id="effect-list"></ui-combobox-list>
+          </ui-combobox-content>
+        </ui-combobox>
+        <div id="effect-playback" hidden>
+          <button type="button" id="effect-back" aria-label="Previous effect" data-tooltip="Previous effect"><i data-lucide="skip-back"></i></button>
+          <button type="button" id="effect-pause" aria-label="Pause" data-tooltip="Pause"><i data-lucide="pause"></i><i data-lucide="play"></i></button>
+          <button type="button" id="effect-next" aria-label="Next effect" data-tooltip="Next effect"><i data-lucide="skip-forward"></i></button>
         </div>
-        <div class="build-actions">
-          <button class="export" id="frame-open">Print frame kit</button>
-          <button class="export" id="export">
-            <i data-lucide="download"></i> Export build
-          </button>
+        <button hidden type="button" id="wled-open" popovertarget="wled-panel" aria-label="Send to WLED"><i data-lucide="plug"></i><span>WLED</span></button>
+        <div class="effect-input" id="effect-text-row" hidden>
+          <input id="effect-text" aria-label="Scrolling text" value="MERRY CHRISTMAS" maxlength="120">
         </div>
+        <div class="effect-input" id="effect-file-row" hidden>
+          <input id="effect-file" aria-label="Choose GIF" type="file" accept="image/gif,.gif">
+        </div>
+        <div class="effect-input" id="lyric-row" hidden>
+          <div class="face-tools">
+            <span>Rotate face</span>
+            <button type="button" id="face-left" aria-label="Rotate face left one strand">←</button>
+            <button type="button" id="face-offset" aria-label="Center face">Center</button>
+            <button type="button" id="face-right" aria-label="Rotate face right one strand">→</button>
+          </div>
+          <div class="face-tools">
+            <input id="lyric-file" type="file" accept=".xtiming,.xtimings" aria-label="Load xLights mouth cues">
+            <button type="button" id="face-demo" hidden>Use demo</button>
+          </div>
+        </div>
+        <small id="effect-note" role="status"></small>
+      </section>
+      <section popover class="tool-panel" id="wled-panel" aria-label="WLED controller">
+        <div class="settings-head"><h2>WLED controller</h2><button id="wled-refresh" type="button">Refresh</button></div>
+        <p class="note" id="wled-device"></p>
+        <div class="row"><span>Selected</span><strong id="wled-selected"></strong></div>
+        <label id="wled-target"><input type="checkbox" id="wled-star"> Also send to star</label>
+        <p class="note" id="wled-help"></p>
+        <div class="wled-actions">
+          <button type="button" id="wled-send">Send to tree</button>
+          <button type="button" id="wled-stream">Stream preview</button>
+          <button type="button" id="wled-stop" hidden>Stop streaming</button>
+        </div>
+        <p class="note" id="wled-status" role="status"></p>
+      </section>
+      <div class="dimmer glass">
+        <label for="dimmer" data-tooltip="Brightness"><i data-lucide="sun"></i><span class="sr-only">Preview brightness</span></label>
+        <input id="dimmer" type="range" min="0" max="100" value="65" step="1">
+        <output for="dimmer" id="brightness-value">65%</output>
       </div>
-      <div class="workspace">
-        <section
-          class="visual-column"
-          aria-label="Tree preview and build estimates"
-        >
-          <div class="preview-card">
-            <div class="stage" id="stage">
-              <div id="canvas"></div>
-              <div class="stage-top">
-                <div class="preview-label">
-                  <i data-lucide="box"></i
-                  ><span id="view-label">3D preview</span>
-                </div>
-                <div class="stage-tools">
-                  <button
-                    id="inspect"
-                    title="Inspect mounting strip with lights off"
-                    aria-label="Inspect mounting strip with lights off"
-                    aria-pressed="false"
-                  >
-                    <i data-lucide="zoom-in"></i></button
-                  ><button
-                    id="grid"
-                    aria-label="Show ground grid"
-                    title="Show ground grid"
-                    aria-pressed="false"
-                  >
-                    <i data-lucide="grid-2x2"></i></button
-                  ><button
-                    id="fit"
-                    title="Fit tree to view"
-                    aria-label="Fit tree to view"
-                  >
-                    <i data-lucide="scan"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="stage-foot">
-                <span class="axis" aria-hidden="true"
-                  ><svg viewBox="0 0 52 44">
-                    <g stroke-width="1.7" fill="none">
-                      <path d="M22 28v-17" stroke="#80d9a1" />
-                      <path d="M22 28l16 6" stroke="#fa9798" />
-                      <path d="M22 28l-14 6" stroke="#89b7f3" />
-                    </g>
-                    <g font-size="9" font-family="monospace">
-                      <text x="19" y="9" fill="#80d9a1">Y</text>
-                      <text x="39" y="38" fill="#fa9798">X</text>
-                      <text x="1" y="39" fill="#89b7f3">Z</text>
-                    </g>
-                  </svg></span
-                ><span class="orbit"
-                  ><i data-lucide="mouse-pointer-2"></i> Drag to orbit
-                  <b>·</b> Scroll to zoom</span
-                >
-              </div>
-            </div>
-            <div class="frame-view"><label for="hardware-view">Inspect frame</label>
-              <select id="hardware-view"><option value="tree">Whole tree</option><option value="base">Base joint &amp; bungee</option><option value="crown">Mast &amp; crown</option><option value="star">Star bracket</option></select>
-              <span id="hardware-status" role="status"></span></div>
-            <div class="pattern-bar">
-              <div class="pattern-title">
-                <i data-lucide="palette"></i>Light pattern
-              </div>
-              <div id="patterns">
-                <button data-pattern="aurora" aria-pressed="true">
-                  <span class="swatch aurora"></span>Aurora
-                </button>
-                <button data-pattern="candy" aria-pressed="false">
-                  <span class="swatch candy"></span>Candy cane
-                </button>
-                <button data-pattern="warm" aria-pressed="false">
-                  <span class="swatch warm"></span>Warm white
-                </button>
-              </div>
-            </div>
-            <div class="view-controls">
-              <label for="dimmer">Preview dimmer</label
-              ><input
-                id="dimmer"
-                type="range"
-                min="0"
-                max="100"
-                value="65"
-                step="1"
-              /><output for="dimmer" id="brightness-value">65%</output>
-              <label class="person-label"
-                ><input id="person" type="checkbox" checked />5′10″
-                person</label
-              >
-            </div>
-          </div>
-          <div class="summary-head">
-            <h2>Build summary</h2>
-            <button id="details">
-              <span>View details</span><i data-lucide="list"></i>
-            </button>
-          </div>
-          <div id="summary" class="summary"></div>
-        </section>
-        <aside class="settings">
-          <div class="settings-head">
-            <h2>Configuration</h2>
-            <button
-              id="reset"
-              class="plain-icon"
-              title="Reset configuration"
-              aria-label="Reset configuration"
-            >
-              <i data-lucide="rotate-ccw"></i>
-            </button>
-          </div>
+
+      <section popover id="view-panel" class="tool-panel" aria-label="View options">
+        <div class="panel-row"><label for="hardware-view">Focus</label>
+          <select id="hardware-view"><option value="tree">Whole tree</option><option value="base">Base joint</option><option value="crown">Crown</option><option value="star">Star bracket</option></select>
+        </div>
+        <div class="panel-row"><span>View</span><div class="segmented">
+          <button type="button" id="inspect" aria-label="Inspect mounting strip with lights off" data-tooltip="Inspect mounting strip with lights off" aria-pressed="false"><i data-lucide="zoom-in"></i></button>
+          <button type="button" id="grid" aria-label="Show ground grid" data-tooltip="Show ground grid" aria-pressed="false"><i data-lucide="grid-2x2"></i></button>
+          <button type="button" id="dance" aria-label="Make him dance"><i data-lucide="music-2"></i></button>
+          <label class="icon-check" data-tooltip="Show scale person"><input id="person" type="checkbox" aria-label="Show scale person" checked><i data-lucide="person-standing"></i></label>
+        </div></div>
+        <div class="panel-row"><span>Static lights</span><div id="patterns" class="segmented">
+          <button data-pattern="aurora" aria-pressed="true" aria-label="Static Aurora" data-tooltip="Static Aurora"><span class="swatch aurora"></span></button>
+          <button data-pattern="candy" aria-pressed="false" aria-label="Static Candy cane" data-tooltip="Static Candy cane"><span class="swatch candy"></span></button>
+          <button data-pattern="warm" aria-pressed="false" aria-label="Warm white" data-tooltip="Warm white"><span class="swatch warm"></span></button>
+        </div></div>
+      </section>
+      <aside popover id="settings" class="settings tool-panel" aria-label="Tree configuration">
+        <div class="settings-head"><h2>Configuration</h2><div class="segmented">
+          <button type="button" id="details" aria-label="View build details" data-tooltip="View build details"><i data-lucide="list"></i></button>
+          <button type="button" id="reset" aria-label="Reset configuration" data-tooltip="Reset configuration"><i data-lucide="rotate-ccw"></i></button>
+          <button type="button" id="settings-close" aria-label="Close configuration" data-tooltip="Close configuration" popovertarget="settings" popovertargetaction="hide"><i data-lucide="x"></i></button>
+        </div></div>
           <div class="tabs">
             <button data-tab="presets" aria-pressed="true">
               <i data-lucide="layers"></i>Presets
@@ -242,36 +202,22 @@
             <section>
               <h3><i data-lucide="cpu"></i>WS2811 bullet pixels</h3>
               <div id="current"></div>
-              <p class="note">
-                Use the full-white current from your pixel spec or a measured
-                string. The initial estimate uses 50 mA per pixel.
-                <a
-                  href="https://www.proledplus.com/pixel-lighting/digital-led-modules/12mm-dc12v-ws2811-diffused-thin-digital-rgb-led-pixels.html"
-                  target="_blank"
-                  rel="noreferrer"
-                  >Example pixel specification</a
-                >
-              </p>
             </section>
             <section>
               <h3><i data-lucide="plug"></i>DC power supply</h3>
               <div class="pair" id="supply"></div>
-              <p class="note">
-                Enter the available DC output at your mains voltage. Your preset
-                uses 900 W on 120 V AC.
-              </p>
             </section>
             <section>
               <h3><i data-lucide="activity"></i>Full-white estimate</h3>
               <div id="power-readout"></div>
             </section>
           </div>
-        </aside>
-      </div>
+
+      </aside>
     </main>
     <dialog id="frame-dialog" aria-labelledby="frame-title">
       <div class="dialog-head"><h2 id="frame-title">Printable EMT frame</h2><button type="button" class="plain-icon" id="frame-close" aria-label="Close frame kit">×</button></div>
-      <p>Enclosed elbows join the straight rails. The base places every wrap mark at the same radius, and a level crown aligns the pixel rows. Download the STL parts, anchor map and square-cut list for this tree.</p>
+
       <form id="frame-options">
         <fieldset><legend>Hardware dimensions in millimetres</legend>
           <label>Conduit outside diameter<input type="number" name="od" min="28" max="31.5" step="any" required></label>
@@ -290,13 +236,14 @@
       </form>
       <a class="sample-kit" href="/downloads/mega-tree-frame.zip" download>Download the standard 24-run kit</a>
     </dialog>
-    <dialog id="sheet">
+    <dialog id="sheet" aria-labelledby="sheet-title">
       <div class="dialog-head">
-        <h2>Build details</h2>
+        <h2 id="sheet-title">Build details</h2>
         <button id="close" class="plain-icon" aria-label="Close build details">
           <i data-lucide="x"></i>
         </button>
       </div>
+      <div id="summary" class="summary"></div>
       <div id="detail-body"></div>
     </dialog>
     <script type="module" src="/src/main.js"></script>

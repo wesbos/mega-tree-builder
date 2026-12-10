@@ -98,7 +98,8 @@ test('both whole bridge rails close in one translation and all three spokes can 
     const radius = Math.hypot(...b.vertices[i])
     const cut = radius - sockets.spokeStop - b.spokeStart
     near(radius - sockets.spokeMouth - (sockets.spokeStop + cut), 2)
-    near(b.hubMouth - b.spokeStart, 25)
+    near(b.hubMouth - b.spokeStart, 50)
+    near(b.hubScrewPosition - b.spokeStart, 15)
     near(b.spokeStart + cut - (radius - sockets.spokeMouth), 25)
   }
   const odd = frameLayout({ ...defaults, strands: 15 }).base
@@ -197,6 +198,17 @@ test('female elbows accept an axial EMT gauge and enclose it at the socket mouth
     l.base.hubAngles.map((a) => [a, l.base.hubMouth]),
     6000
   )
+  // Each bay is filled well away from the round arms, from the sole past
+  // the spoke centerline. Leave the set-screw head and driver path clear.
+  l.base.hubAngles.forEach((angle, i, angles) => {
+    const next = angles[(i + 1) % angles.length]
+    const bisector = angle + ((next - angle + 360) % 360) / 2
+    const midWeb = M.cube([2, 2, 24]).translate([l.base.hubMouth * 0.4, -1, -17])
+    near(hub.intersect(midWeb.rotate([0, 0, bisector])).volume(), midWeb.volume())
+    const driver = M.cylinder(40, 4.6, 4.6, 32)
+      .translate([l.base.hubScrewPosition, 0, (hardware.od + hardware.clearance) / 2 + 7.02])
+    near(hub.intersect(driver.rotate([0, 0, angle])).volume(), 0)
+  })
   for (const d of l.base.designs.filter((d) => d.brace)) {
     const ports = [
       ...d.railAngles.map((a) => [a, d.stop + 20]),
@@ -271,7 +283,7 @@ test('the cut sheet groups fractional tape marks and accounts for kerf and longe
   assert.doesNotMatch(longer.text, /Stick \d +1 × 130"/)
 })
 
-test('rolling-ball mast blend follows the socket saddle and segmented crown seats without interference', async () => {
+test('sloped ribs link all three sockets to the mast and leave assembly paths open', async () => {
   const k = await init()
   k.setup()
   const p = { ...defaults, top: 12, strands: 15 }
@@ -279,37 +291,20 @@ test('rolling-ball mast blend follows the socket saddle and segmented crown seat
   const { frameParts } = await import('../src/frame/solids.ts')
   const parts = frameParts(k, p, hardware, l)
   const hub = parts.find((p) => p.name === 'mast-base').solid
-  const probe = k.Manifold.cube([1, 1, 1])
-    .translate([25, -0.5, 22])
-    .rotate([0, 0, l.base.hubAngles[0]])
-  near(probe.intersect(hub).volume(), 1)
-  // A rolling ball touches the upright and horizontal barrel. Sample the
-  // middle of its arc at five positions around the upper socket saddle.
-  const R = 12,
-    mastRadius = 23,
-    socketRadius = (hardware.od + hardware.clearance) / 2 + 5.5
-  for (const y of [-19, -10, 0, 10, 19]) {
-    const x = Math.sqrt((mastRadius + R) ** 2 - y * y),
-      z = Math.sqrt((socketRadius + R) ** 2 - y * y)
-    const direction = [
-      x / (mastRadius + R),
-      y / (mastRadius + R) + y / (socketRadius + R),
-      z / (socketRadius + R),
-    ]
-    const norm = Math.hypot(...direction)
-    for (const [distance, inside] of [
-      [R + 0.25, true],
-      [R - 0.25, false],
-    ]) {
-      const point = [x, y, z].map(
-        (v, i) => v - (direction[i] / norm) * distance
-      )
-      const bead = k.Manifold.sphere(0.05, 12)
-        .translate(point)
-        .rotate([0, 0, l.base.hubAngles[0]])
-      near(bead.intersect(hub).volume(), inside ? bead.volume() : 0)
+  // Probe high on the collar shoulder and farther down the slope, beyond
+  // the height of the horizontal socket. This layout uses shorter hub arms.
+  for (const angle of l.base.hubAngles) {
+    for (const [r, z] of [[25, 45], [40, 33]]) {
+      const bead = k.Manifold.sphere(1, 16).translate([r, 3, z]).rotate([0, 0, angle])
+      near(bead.intersect(hub).volume(), bead.volume())
     }
   }
+  const shaft = k.Manifold.cylinder(68, hardware.od / 2, hardware.od / 2, 64)
+    .translate([0, 0, 20.05])
+  near(shaft.intersect(hub).volume(), 0)
+  const driver = k.Manifold.cylinder(110, 4.6, 4.6, 32)
+    .rotate([0, 90, 0]).translate([23.02, 0, 50])
+  near(driver.intersect(hub).volume(), 0)
   const collar = parts.find((p) => p.name === 'mast-collar').solid
   for (const panel of parts.filter((p) => p.name.startsWith('crown-panel'))) {
     near(panel.solid.intersect(collar).volume(), 0)

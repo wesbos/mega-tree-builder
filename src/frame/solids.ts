@@ -96,9 +96,9 @@ export function frameParts(
   // Every branch has a cylindrical female bore and an integral end stop.
   // The flat central foot holds the EMT above ground for the cord underneath.
   function fitting(name: string, count: number, ports: Socket[], mast = false) {
-    const outer = tube + 5.5
+    const outer = tube + (mast ? 9 : 5.5)
     const broadFoot = mast || ports.length === 3
-    const soleRadius = mast ? 17 : 14
+    const soleRadius = mast ? 21 : 14
     const bodies: Barrel[] = [
       {
         start: [0, 0, -sockets.axisHeight - 0.3],
@@ -108,6 +108,22 @@ export function frameParts(
         edge: 2.5,
       },
     ]
+    if (mast) {
+      // Fill the three bays between the spoke sockets. The rounded corners
+      // end inside each socket, 8 mm behind its mouth. Drill all bores after
+      // blending the web so the pipe and fastener clearances pass through it.
+      const radius = 17
+      bodies.push({
+        start: [0, 0, -sockets.axisHeight - 0.35],
+        axis: [0, 0, 1],
+        length: sockets.axisHeight + 12.35,
+        radius,
+        edge: 5,
+        footprint: ports.map(({ angle, stop, depth }) =>
+          polar(stop + depth - radius - 8, angle * Math.PI / 180)
+        ),
+      })
+    }
     const bores: Manifold[] = []
     for (const { angle, stop, depth } of ports) {
       const end = stop + depth,
@@ -119,6 +135,20 @@ export function frameParts(
         radius: outer,
         edge: broadFoot ? 2.5 : 1.6,
       })
+      if (mast) {
+        // A rounded triangular rib in the radial/vertical plane. Its upper
+        // corner blends into the collar below the lip. The toe is buried in
+        // the socket wall. The local sketch coordinates are (-Z, radius).
+        const tangent: [number, number, number] = [Math.sin(a), -Math.cos(a), 0]
+        bodies.push({
+          start: [-9 * tangent[0], -9 * tangent[1], 0],
+          axis: tangent,
+          length: 18,
+          radius: 7,
+          edge: 4,
+          footprint: [[-14, 13], [-14, end - 12], [-52, 13]],
+        })
+      }
       if (broadFoot) {
         // Extend the common flat sole under each loaded socket. Stop short
         // of the mouth to leave all bungee wrap marks on exposed EMT.
@@ -136,24 +166,26 @@ export function frameParts(
         ? socketBore(depth, 1.5).rotate([0, 90, 0]).translate([stop, 0, 0])
         : rx(stop, 0, 0, tube, depth + 2)
       bores.push(bore.rotate([0, 0, angle]))
-      bores.push(
-        cyl(end - Math.min(10, depth * 0.4), 0, 0, 1.65, outer + 20).rotate([
-          0,
-          0,
-          angle,
-        ])
-      )
+      const screwX = mast ? l.base.hubScrewPosition : end - Math.min(10, depth * 0.4)
+      bores.push(cyl(screwX, 0, 0, 1.65, outer + 20).rotate([0, 0, angle]))
+      if (mast) {
+        // Recess the pan head so the existing short screw still reaches the EMT.
+        bores.push(cyl(screwX, 0, tube + 7, 4.8, 70).rotate([0, 0, angle]))
+      }
     }
     if (mast)
       bores.push(
         socketBore(47, 1.5).translate([0, 0, 20]),
-        rx(0, 0, 50, 1.65, 35)
+        rx(0, 0, 50, 1.65, 35),
+        // Keep a straight approach to the original screw bearing surface if
+        // one of the three ribs crosses the radial mast screw on this layout.
+        rx(23, 0, 50, 4.8, l.base.hubMouth)
       )
     const body = filletedJunction(
       M,
       roundedBarrel,
       bodies,
-      broadFoot ? 12 : 8
+      mast ? 16 : broadFoot ? 12 : 8
     ).trimByPlane([0, 0, 1], -sockets.axisHeight)
     add(name, count, cut(body, ...bores))
   }

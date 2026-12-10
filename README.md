@@ -6,6 +6,16 @@ Use Node.js 22.18 or newer. Run `npm ci` and `npm run dev`. Vite prints the loca
 
 Drag to orbit, scroll to zoom, or right-drag to pan. The magnifier switches to an unlit close-up of the mounting strip. The build is saved in this browser. **Export build** downloads a text cut list and power estimate.
 
+## Send effects to the tree
+
+Run `npm run dev` on the controller’s network. The local Vite server connects to `192.168.1.188` by default. To change it, start with `WLED_IP=192.168.1.123 npm run dev`. The static site has no controller bridge.
+
+Choose an effect, then open **WLED** beside the effect picker. Browsing only previews effects. **Send to tree** starts a matching firmware effect at WLED’s saved brightness. The star stays independent unless you check **Also send to star**. The preview dimmer never changes WLED’s brightness or current limit.
+
+**Stream preview** sends the selected look from this tab over DDP (UDP 4048) at up to 20 fps. It renders at the controller’s matrix resolution, with a warm white star. Turn on WLED first and keep the tab active. Choose **Live → Stop streaming** to resume WLED after its realtime timeout. While live, selecting an effect or using Previous and Next changes the physical tree. Hovering only changes the local preview. Pause holds the last streamed frame until you press Play. Text and GIFs stream without uploading files or changing segment names. The singing monster streams like other custom effects.
+
+The bridge accepts a full matrix or adjacent full-height segments and an optional star immediately after it. Native effects run separately on each tree segment. Stream preview spans all sections as one canvas and overrides segment switches until you stop streaming. It uses WLED’s existing panel map. Realtime input must be enabled with brightness override and main-segment-only disabled, zero offset, and DMX start address 1. Run `node scripts/check-wled-output.js` with Chrome installed to exercise the UI against a mock device.
+
 ## Printable frame
 
 **Print frame kit** uses the current tree dimensions and measured hardware. **Download cut sheet** gives the number of 10-foot EMT sticks, grouped fractional-inch cuts, and the cuts for each stick. Each kit ZIP is named for its height, diameters, wrap, run count, pitch and optional star size. It includes the current render, fitting close-ups, joint cross-sections, CUT-SHEET.txt, assembly guide, base plan, configuration and printable STLs. The stock plan assumes a 1/8-inch kerf and calls out any single-piece mast that needs longer stock.
@@ -23,4 +33,56 @@ The shared Manifold CAD model is in `src/frame/solids.ts`. It generates both the
 
 The outdoor panorama is adapted from [Preller Drive by Greg Zaal, Poly Haven](https://polyhaven.com/a/preller_drive), released under CC0. The frame, strips, cables, pixels, topper, and lighting are generated in Three.js.
 
-**Presets** opens with nine one-click builds for a 1,300-pixel inventory. Change the pixel count to recalculate the options. The planner uses complete 50-pixel strings on each vertical run. Set strings per run to two for a 100-pixel run. After reserving the star pixels, it caps the number of vertical runs at what fits the inventory. Remaining stock is shown as whole strings and loose pixels. The dimmer changes preview lighting; electrical figures always use full white. The 5′10″ figure has a custom face texture based on Wes’s portrait and uses the CC0 [Daniel standing model by Innerscene](https://www.innerscene.com/tools/library/3d-parts/daniel-3d-person-standing-casual-f788af5a).
+Use the sliders icon to open **Configuration**. **Presets** contains nine one-click builds for a 1,300-pixel inventory. Change the pixel count to recalculate the options. The planner uses complete 50-pixel strings on each vertical run. Set strings per run to two for a 100-pixel run. After reserving the star pixels, it caps the number of vertical runs at what fits the inventory. Remaining stock is shown as whole strings and loose pixels. The dimmer changes preview lighting; electrical figures always use full white. The 5′10″ figure has a custom face texture based on Wes’s portrait and uses the CC0 [Daniel standing model by Innerscene](https://www.innerscene.com/tools/library/3d-parts/daniel-3d-person-standing-casual-f788af5a).
+
+### Working GPIO23 setup
+
+On December 8, 2026, the GPIO23 string was observed working on `wled-megatree.local` (192.168.1.88), running WLED 16.0.1. The 12 V WS2811 pixels used the **WS281x** output type, **I2S** driver and **BRG** color order. GPIO23 started at index 65 with 650 pixels configured, zero skipped and forward direction. WLED used 30 mA per pixel for its estimate, an 8 A global limit and a 42 fps target. The observed test used Solid at brightness 128/255 with color `#FF002F`.
+
+GPIO23 later flickered on solid yellow (`#FFFF00`) at 128/255 while WLED estimated 8 A, its configured limit. Switching only the color back to pink (`#FF002F`) returned GPIO23 to steady operation. WLED then estimated 4.78 A. GPIO16 used RMT and GPIO23 and GPIO25 used I2S throughout the color comparison.
+
+### Two steady strands with Parallel I2S
+
+On December 8, 2026, both strands were steady after enabling Parallel I2S on the ESP32 at `192.168.1.188` running WLED 0.15.4. The controller used USB power and each strand had a sacrificial pixel. The first configured output was GPIO23 (start 50), followed by GPIO16 (start 0). Each used 50 WS281x pixels, RGB order, zero skipped pixels, 30 mA per pixel and a 4 A limit. The target was 42 fps. Both segments showed solid amber (`#FFA600`) at master brightness 128/255. This observation covers the two short strands.
+
+### Working 26-string layout
+
+On December 9, 2026, all 26 strings worked on WLED 16.0.1 at `192.168.1.188` with the outputs listed in ascending start-index order. GPIO16 comes first (start 0, 400 pixels, eight strings), followed by GPIO23 (start 400, 900 pixels, eighteen strings). Both use WS281x, RGB, I2S and zero skipped pixels. WLED reported RGB capability for all four diagnostic segments after the outputs were reordered.
+
+### Earlier 650-pixel-per-output test
+
+On December 8, 2026, both strands held steady blue at brightness 128/255 on WLED 16.0.1 at `192.168.1.188`. Select I2S for both WS281x outputs. GPIO23 is listed first (start 650) and GPIO16 second (start 0). Each has 650 pixels, RGB order, zero skipped pixels and a 4 A limit at 30 mA per pixel. The target is 42 fps. The solid-blue test used the same brightness as the earlier 650-per-output test on 0.15.4.
+
+### WLED effect preview
+
+Open **Browse effects** in the lower-left corner and type a name to filter it. Each thumbnail is a sampled frame of its effect. Hover or move with the arrow keys to audition an effect on the tree. Click or press Enter to keep it. Escape restores the previous lighting, including a paused frame. The picker follows the 216 registered built-in effects in [WLED v16.0.1](https://github.com/wled/WLED/blob/v16.0.1/wled00/FX.cpp), including effects gated by firmware build options.
+
+**Custom** groups the ten cone animations. Alongside Aurora and Candy cane are Stacking garlands, Crossed spirals, Snow accumulation, Decorated evergreen, Icicle meteors, Singing Christmas Monster, Rainbow bands and Gold and white shimmer. The snow animation lights the pixels on the tree. The toolbar snowflake controls snowfall around it. Singing Christmas Monster faces the front and loops a silent phrase. Use the arrows to rotate its face one strand at a time. Center resets the orientation. Choose an xLights timing file to loop its first phoneme track, or select **Use demo** to clear it. No audio is loaded or played. **WLED** contains the firmware effects, including Fairytwinkle, Meteor and PS Fireworks.
+
+The picker uses Vercel UI SDK web components and exposes the SDK’s `snapshot`, `query`, and `act` tools.
+
+Matrix effects use one column per vertical run. Strip effects follow wire order from the base of the first run, alternating up and down. The star is a separate segment. The preview uses the [WLED v16 effect simulator](https://github.com/wiillownet/wled-fx-sim) with synthetic audio for reactive effects. Image accepts a local GIF, Scrolling Text uses the entered message, Copy Segment mirrors a sample DNA segment, and Slow Transition cycles between two colours over ten seconds each.
+
+
+### WebMCP
+
+On localhost or HTTPS, agents can discover the studio’s tools through `document.modelContext.getTools()`. The app uses native WebMCP when available and loads the official polyfill for other browsers. [WebMCP polyfill](https://github.com/w3c-oss/webmcp-polyfill)
+
+| Task | Tools |
+| --- | --- |
+| Inspect, size and plan a build | `tree_state`, `tree_configure`, `tree_reset`, `tree_presets`, `tree_apply_preset`, `tree_build_details` |
+| Browse, audition and play lighting | `tree_effects`, `tree_audition`, `tree_select_effect`, `tree_static_lights`, `tree_playback` |
+| Supply scrolling text, a GIF or a monster phoneme track | `tree_scrolling_text`, `tree_gif`, `tree_lyric_timing` |
+| Inspect the scene and control the camera, snow, brightness, grid, scale person and dance | `tree_view`, `tree_camera`, `tree_preview_image`, `tree_dance` |
+| Navigate panels, filter the gallery and inspect tooltips | `tree_panel`, `tree_controls`, `tree_tooltip` |
+| Configure hardware, read cuts and download files | `tree_frame_hardware`, `tree_cut_sheet`, `tree_export`, `tree_cancel_export` |
+
+For example, this starts snowfall in the open studio.
+
+```js
+const ctx = document.modelContext
+const snowfall = (await ctx.getTools()).find(tool => tool.name === 'tree_view')
+const response = JSON.parse(await ctx.executeTool(snowfall, { snow: true }))
+```
+
+Each `tree_*` tool returns `{ ok: true, result }` or `{ ok: false, error }`. Media tools accept file contents, and exports download through the browser. Run `npm run test:webmcp` to exercise the production build in Chrome with both native WebMCP and the polyfill.

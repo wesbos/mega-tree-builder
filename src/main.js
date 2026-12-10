@@ -1,14 +1,30 @@
+import '@w3c/webmcp-polyfill/auto'
+import { registerTreeTools } from './webmcp.js'
+import { GifReader } from 'omggif'
+import { installTooltips } from './tooltips.js'
+import { mountPicker } from './wled/picker.js'
+import { effects } from './wled/catalog.js'
+import { readLyricTiming } from './wled/monster.js'
 import { frameLayout, savedHardware } from './frame/layout.js'
 import { kitFilename } from './frame/kit-name.js'
 import { setupFrameDialog } from './frame/dialog.js'
 import {
   createIcons,
-  Box,
+  Eye,
+  ChevronsUpDown,
+  Sparkles,
+  Snowflake,
+  Music2,
+  Sun,
+  PersonStanding,
+  Printer,
+  SkipBack,
+  SkipForward,
+  Pause,
+  Play,
   Download,
   Grid2x2,
   Scan,
-  MousePointer2,
-  Palette,
   List,
   RotateCcw,
   SlidersHorizontal,
@@ -30,12 +46,21 @@ import { createPreview } from './scene.js'
 
 const $ = (id) => document.getElementById(id)
 const icons = {
-  Box,
+  Eye,
+  ChevronsUpDown,
+  Sparkles,
+  Snowflake,
+  Music2,
+  Sun,
+  PersonStanding,
+  Printer,
+  SkipBack,
+  SkipForward,
+  Pause,
+  Play,
   Download,
   Grid2x2,
   Scan,
-  MousePointer2,
-  Palette,
   List,
   RotateCcw,
   SlidersHorizontal,
@@ -210,6 +235,139 @@ if (typeof saved?.params?.star === 'boolean') params.star = saved.params.star
 if (['aurora', 'warm', 'candy'].includes(saved?.pattern))
   pattern = saved.pattern
 
+const sortedEffects = [...effects].sort((a, b) => Number(b.id < 0) - Number(a.id < 0) || a.name.localeCompare(b.name))
+let effectId = effects.some(effect => effect.id === saved?.effectId) ? saved.effectId : null
+let effectPaused = false, imageBytes = null
+let lyricCues = null
+let faceOffset = Number.isSafeInteger(saved?.faceOffset) ? saved.faceOffset : 0
+let staticPattern = pattern
+if (saved?.pattern === 'wled' && effectId !== null) pattern = 'wled'
+
+function effectSettings(id) {
+  return { id, text: $('effect-text').value, gif: id === 53 ? imageBytes : undefined, cues: id === -8 ? lyricCues : undefined, offset: id === -8 ? faceOffset : 0 }
+}
+let auditionId = null
+function audition(id) {
+  if (id === auditionId) return
+  auditionId = id
+  preview?.audition(id === null ? null : effectSettings(id))
+  $('view-label').textContent = $('inspect').getAttribute('aria-pressed') === 'true'
+    ? 'Strip detail · lights off'
+    : id === null ? '' : effects.find(effect => effect.id === id).name
+}
+const syncPicker = mountPicker(sortedEffects, { choose: chooseEffect, audition })
+
+function showPlaybackState() {
+  const button = $('effect-pause')
+  button.dataset.paused = String(effectPaused)
+  button.dataset.tooltip = effectPaused ? 'Play effect' : 'Pause effect'
+  button.setAttribute('aria-label', effectPaused ? 'Play' : 'Pause')
+}
+
+const output = import.meta.env.DEV ? (await import('./wled/controller.js')).mountController(() => {
+  const id = pattern === 'wled' ? effectId : { aurora: -1, candy: -2, warm: 0 }[pattern]
+  const effect = effects.find(fx => fx.id === id)
+  return {
+    paused: effectPaused, effect, name: pattern === 'wled' ? effect.name : { aurora: 'Aurora', candy: 'Candy cane', warm: 'Warm white' }[pattern],
+    settings: { ...effectSettings(id), angle: params.angle, staticPattern: pattern === 'wled' ? null : pattern },
+  }
+}) : null
+
+function selectLighting() {
+  output?.update()
+  audition(null)
+  const effect = pattern === 'wled' && effects.find(fx => fx.id === effectId)
+  syncPicker(effect ? effect.id : null)
+  $('effect-playback').hidden = !effect
+  $('effect-pause').disabled = !effect
+  showPlaybackState()
+  $('effect-text-row').hidden = !effect || effect.id !== 122
+  $('effect-file-row').hidden = !effect || effect.id !== 53
+  $('lyric-row').hidden = !effect || effect.id !== -8
+  $('face-offset').textContent = faceOffset ? (faceOffset > 0 ? '+' : '') + faceOffset : 'Center'
+  $('face-demo').hidden = !lyricCues
+  const notes = {
+    [-8]: lyricCues ? lyricCues.length + (lyricCues.length === 1 ? ' mouth cue' : ' mouth cues') + ' · looping' : 'Silent demo · add xLights mouth cues',
+    53: imageBytes ? '' : 'Sample GIF',
+    77: 'DNA source segment',
+    219: '10 s · red to green',
+  }
+  $('effect-note').textContent = effect ? [
+    effect.audio ? 'Simulated audio' : '',
+    notes[effect.id] || '',
+  ].filter(Boolean).join(' · ') : ''
+  document.querySelectorAll('[data-pattern]').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.pattern === pattern))
+  preview?.pauseEffect(effectPaused)
+  preview?.setEffect(effect ? effectSettings(effect.id) : null)
+}
+function chooseEffect(id) {
+  if (pattern !== 'wled') staticPattern = pattern
+  effectPaused = false
+  effectId = id
+  pattern = id === null ? staticPattern : 'wled'
+  selectLighting()
+  if (id === null) refresh('pattern')
+  else save()
+}
+function stepEffect(direction) {
+  const i = sortedEffects.findIndex(fx => pattern === 'wled' && fx.id === effectId)
+  const index = i < 0 ? (direction > 0 ? 0 : sortedEffects.length - 1) :
+    (i + direction + sortedEffects.length) % sortedEffects.length
+  chooseEffect(sortedEffects[index].id)
+}
+$('effect-back').onclick = () => stepEffect(-1)
+$('effect-next').onclick = () => stepEffect(1)
+$('effect-pause').onclick = () => {
+  effectPaused = !effectPaused
+  output?.pause(effectPaused)
+  showPlaybackState()
+  preview?.pauseEffect(effectPaused)
+}
+$('effect-text').onchange = selectLighting
+// File-picker changes and tool imports share validation and commit only the newest read.
+const mediaVersions = { gif: 0, lyrics: 0 }
+async function loadMedia(kind, file) {
+  const version = ++mediaVersions[kind]
+  const gif = kind === 'gif'
+  const input = $(gif ? 'effect-file' : 'lyric-file')
+  if (file && file.size > (gif ? 16 : 8) * 1024 * 1024) throw Error('File exceeds the size limit.')
+  const value = file ? (gif ? await file.arrayBuffer() : readLyricTiming(await file.text())) : null
+  if (gif && value) {
+    const reader = new GifReader(new Uint8Array(value))
+    if (!reader.numFrames() || reader.width * reader.height > 4194304) throw Error('Choose a GIF up to 4 megapixels per frame.')
+  }
+  if (version !== mediaVersions[kind]) throw Error('A newer file was selected.')
+  if (file !== input.files[0]) {
+    const transfer = new DataTransfer()
+    if (file) transfer.items.add(file)
+    input.files = transfer.files
+  }
+  if (gif) imageBytes = value
+  else lyricCues = value
+  if (pattern === 'wled' && effectId === (gif ? 53 : -8)) selectLighting()
+}
+for (const [id, kind] of [['effect-file', 'gif'], ['lyric-file', 'lyrics']]) {
+  $(id).onchange = async event => {
+    const file = event.target.files[0]
+    try { await loadMedia(kind, file) }
+    catch (error) {
+      if (file !== $(id).files[0]) return
+      await loadMedia(kind, null)
+      $('effect-note').textContent = error.message
+    }
+  }
+}
+
+$('face-demo').onclick = () => loadMedia('lyrics', null)
+for (const [button, step] of [['face-left', -1], ['face-right', 1], ['face-offset', 0]]) {
+  $(button).onclick = () => {
+    faceOffset = step ? faceOffset + step : 0
+    selectLighting()
+    save()
+  }
+}
+
 const row = (name, value) =>
   '<div class="row"><span>' +
   name +
@@ -381,8 +539,10 @@ $('dimmer').oninput = (e) => {
   save()
 }
 $('person').checked = showPerson
+$('dance').disabled = !showPerson
 $('person').oninput = (e) => {
   showPerson = e.target.checked
+  $('dance').disabled = !showPerson
   preview?.showPerson(showPerson)
   save()
 }
@@ -408,14 +568,10 @@ function showChoices() {
   const loose = inventory % size
   const whole = Math.floor(inventory / size)
   $('planner-note').textContent = valid
-    ? `${number(whole)} whole ${size}-pixel strings${loose ? ' + ' + loose + ' loose pixels' : ''}. ${reserved ? reserved + ' pixels reserved for the star. ' : ''}Each run uses ${number(size * params.stringsPerRun)} pixels.`
+    ? `${number(whole)} strings${loose ? ' + ' + loose + ' loose pixels' : ''}${reserved ? ' · ' + reserved + ' px for star' : ''} · ${number(size * params.stringsPerRun)} px/run`
     : ''
   $('choices').replaceChildren()
-  for (const [angle, name] of [
-    [180, 'Half circle'],
-    [270, 'Three-quarter circle'],
-    [360, 'Full circle'],
-  ]) {
+  for (const angle of [180, 270, 360]) {
     const options = choices.filter(({ geometry }) => geometry.angle === angle)
     if (!options.length) continue
     const { geometry: g, result: m } = options[0]
@@ -432,7 +588,7 @@ function showChoices() {
         .filter(Boolean)
         .join(' + ') || '0 pixels'
     const section = document.createElement('section')
-    section.innerHTML = `<h3>${angle}° · ${name}</h3>
+    section.innerHTML = `<h3>${angle}°</h3>
       <div class="preset-cards" role="group" aria-label="${angle} degree presets"></div>
       <p class="preset-meta">${g.strands} runs × ${m.perStrand} pixels · ${number(m.total)} pixels total · <span class="${m.load > 100 ? 'warning' : ''}">${number(m.draw)} W</span><br>Spare: ${spareLabel}</p>`
     const cards = section.querySelector('.preset-cards')
@@ -454,7 +610,7 @@ function showChoices() {
     ? 'Enter a whole number within each field’s range.'
     : !choices.length
       ? 'No frames fit these settings. Try more pixels or fewer strings per run.'
-      : `Heights exclude the star. Presets start at your requested ${number(params.top, 2)} in top diameter and a base diameter of ${number((params.base / params.height) * 100)}% of the frame height.`
+      : `Heights exclude the star.`
   markCurrentPreset()
 }
 
@@ -485,6 +641,8 @@ function save() {
       JSON.stringify({
         params,
         pattern,
+        effectId,
+        faceOffset,
         brightness,
         showPerson,
         inventory,
@@ -572,7 +730,7 @@ function refresh(key) {
       m.remaining < 0 ? 'Over capacity' : 'Available output',
       number(Math.abs(m.remaining)) + ' W',
     ) +
-    '<p class="note">Includes all tree and topper pixels at full white. Preview colors do not change this estimate.</p>'
+    '<p class="note">Includes tree and topper at full white.</p>'
   if (
     key !== 'milliamps' &&
     key !== 'volts' &&
@@ -620,6 +778,8 @@ document.querySelectorAll('[data-pattern]').forEach(
   (b) =>
     (b.onclick = () => {
       pattern = b.dataset.pattern
+      effectPaused = false
+      selectLighting()
       refresh('pattern')
     }),
 )
@@ -631,6 +791,8 @@ $('reset').onclick = () => {
   Object.assign(params, defaults)
   for (const key of Object.keys(limits)) $(key).value = params[key]
   pattern = 'aurora'
+  effectPaused = false
+  selectLighting()
   fitRequested = 'reset'
   refresh()
 }
@@ -665,23 +827,34 @@ $('export').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 document.querySelector('.sample-kit').download = kitFilename(defaults)
-setupFrameDialog(params, () => refresh('frame'), () => {
+const frameKit = setupFrameDialog(params, () => refresh('frame'), () => {
   if (!preview) throw Error('Enable WebGL 2 to capture your tree.')
   return preview.capture()
 })
 activateIcons()
+const tooltips = installTooltips()
 try {
-  preview = createPreview($('canvas'), showPerson)
+  preview = createPreview($('canvas'), showPerson, message => {
+    $('effect-note').textContent = 'Preview unavailable · ' + message
+  })
+  selectLighting()
   showBrightness()
   $('inspect').onclick = (e) => {
     const active = preview.inspect()
     e.currentTarget.setAttribute('aria-pressed', active)
     $('dimmer').disabled = active
     $('person').disabled = active
+    $('dance').disabled = active || !showPerson
     $('view-label').textContent = active
       ? 'Strip detail · lights off'
-      : '3D preview'
+      : ''
   }
+  $('snow').onclick = event => {
+    const snowing = preview.toggleSnow()
+    event.currentTarget.setAttribute('aria-pressed', snowing)
+    event.currentTarget.dataset.tooltip = snowing ? 'Stop snow' : 'Start snow'
+  }
+  $('dance').onclick = () => preview.dance()
   $('hardware-view').onchange = (e) => preview.setFocus(e.target.value)
   $('fit').onclick = () => preview.fit()
   $('grid').onclick = (e) =>
@@ -693,3 +866,37 @@ try {
 }
 fitRequested = 'reset'
 refresh()
+
+registerTreeTools({
+  effects: sortedEffects, limits, frameKit, tooltips, loadMedia, chooseEffect, audition, stepEffect,
+  preview: () => preview,
+  presets: () => choices.map(({ geometry, result }, index) => ({
+    index, geometry, pixels: result.total, watts: result.draw, spare: inventory - result.total,
+  })),
+  details: () => buildSections(calculate(params)),
+  state: () => ({
+    parameters: { ...params, inventory, fullStrands }, brightness, showPerson, pattern,
+    selectedEffect: pattern === 'wled' ? effectId : null, auditionId, paused: effectPaused,
+    scrollingText: $('effect-text').value,
+    gif: $('effect-file').files[0]?.name ?? null, lyrics: $('lyric-file').files[0]?.name ?? null,
+  }),
+  configure(changes) {
+    const { inventory: budget, fullStrands: target, ...geometry } = changes
+    if (budget !== undefined) $('budget').value = inventory = budget
+    if (target !== undefined) $('full-strands').value = fullStrands = target
+    const keys = Object.keys(geometry)
+    if (!keys.length) {
+      updateInventory()
+      return
+    }
+    for (const [key, value] of Object.entries(geometry)) {
+      params[key] = value
+      if (key !== 'star') {
+        $(key).value = value
+        $(key).removeAttribute('aria-invalid')
+      }
+    }
+    if (['height', 'base', 'top', 'starWidth', 'star'].some(key => key in geometry)) fitRequested = true
+    refresh(keys.length === 1 ? keys[0] : 'configuration')
+  },
+})
