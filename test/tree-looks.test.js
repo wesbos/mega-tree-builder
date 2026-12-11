@@ -8,7 +8,7 @@ import { treeLookColor } from '../src/wled/tree-looks.js'
 test('custom looks coexist with the WLED registry, including native Aurora', () => {
   const ids = effects.map(effect => effect.id)
   assert.equal(new Set(ids).size, ids.length)
-  assert.equal(effects.filter(effect => effect.id < 0 && !effect.theme).length, 12)
+  assert.equal(effects.filter(effect => effect.id < 0 && !effect.theme).length, 15)
   assert.equal(effects.find(effect => effect.name === 'Singing Grinch').id, -8)
   assert.equal(effects.find(effect => effect.name === 'Singing Christmas Monster').id, -11)
   assert.equal(effects.find(effect => effect.name === 'Aurora').id, 38)
@@ -34,7 +34,7 @@ test('holiday looks produce distinct, animated, repeatable matrix frames on part
   for (const angle of [180, 270, 360]) {
     const width = 26, height = 50
     const frames = new Set()
-    for (const id of [-3, -4, -5, -6, -7, -9, -10, -11]) {
+    for (const id of [-3, -4, -5, -6, -7, -8, -9, -10, -11, -12]) {
       const sim = makeSimulation({ id, width, height, angle })
       const first = sim.frame(1000).slice()
       assert.equal(sim.matrix, true)
@@ -44,7 +44,7 @@ test('holiday looks produce distinct, animated, repeatable matrix frames on part
       assert.deepEqual(sim.frame(1000), first)
       frames.add(Buffer.from(first).toString('base64'))
     }
-    assert.equal(frames.size, 8)
+    assert.equal(frames.size, 10)
   }
 })
 
