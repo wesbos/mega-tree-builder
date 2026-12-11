@@ -1,3 +1,4 @@
+import { wledClient } from './wled-client.js'
 import { createSocket } from 'node:dgram'
 import { isIPv4 } from 'node:net'
 import { effects } from '../src/wled/catalog.js'
@@ -38,18 +39,13 @@ export function installWled(server, { origin, createPlayback } = {}) {
   }
   const playback = createPlayback?.(send)
   server.httpServer?.once('close', () => { playback?.clear(); socket?.close() })
-  async function api(path, command) {
-    const response = await fetch('http://' + host + '/json' + path, {
-      signal: AbortSignal.timeout(origin && !command ? 8000 : 4000), redirect: 'error',
-      ...(command && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command) }),
-    })
-    if (!response.ok) throw Error('WLED returned HTTP ' + response.status)
-    return response.json()
-  }
+  const api = wledClient(host)
   async function brightness(command) {
     const response = await api('/state', command)
     const state = response.state ?? response
     if (!Number.isInteger(state.bri) || typeof state.on !== 'boolean') throw Error('WLED did not return brightness.')
+    if (command && (state.on !== command.on || (state.on && state.bri !== command.bri)))
+      throw Error('WLED did not confirm this brightness. Refresh to check.')
     return { on: state.on, brightness: state.on ? Math.max(1, Math.round(state.bri * 100 / 255)) : 0 }
   }
   async function read() {
