@@ -75,8 +75,10 @@
           <ui-combobox-content hidden id="effect-panel" anchor="#effect-trigger" side="top" align="start" side-offset="5">
             <div class="effect-filter">
               <ui-combobox-input><input id="effect-search" type="search"
-              autocomplete="off" aria-label="Filter effects" placeholder="Filter effects…"></ui-combobox-input>
+              autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"
+              aria-label="Filter effects" placeholder="Filter effects…"></ui-combobox-input>
               <button type="button" id="show-characters" aria-pressed="false" aria-label="Filter 8-bit characters">8-bit</button>
+              <button type="button" id="effect-done" aria-label="Close effects">Done</button>
             </div>
             <ui-combobox-empty>No matching effects.</ui-combobox-empty>
             <ui-combobox-list id="effect-list"></ui-combobox-list>

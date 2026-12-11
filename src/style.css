@@ -112,6 +112,7 @@ input[type=range]::-moz-range-thumb { background: #eff9f0; border: 0; width: 13p
   border: 1px solid var(--edge); border-radius: 7px; background: var(--well); }
 #effect-list { display: block;
   max-height: min(32dvh, 290px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#effect-done { display: none; }
 #effect-list ui-combobox-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 #effect-list ui-combobox-group-label { grid-column: 1 / -1; padding: 5px 4px 3px; font-size: 11px;
   font-weight: 700; letter-spacing: .07em; color: var(--muted); text-transform: uppercase; }
@@ -128,6 +129,36 @@ input[type=range]::-moz-range-thumb { background: #eff9f0; border: 0; width: 13p
 #effect-list ui-combobox-item[data-highlighted] { border-color: var(--accent); }
 #effect-list ui-combobox-item[data-selected] span::before { content: '✓ '; color: var(--accent); }
 #effect-panel ui-combobox-empty:not(:empty) { display: block; color: var(--muted); font-size: 14px; padding: 6px; }
+
+@media (max-width: 680px), (pointer: coarse) {
+  /* Keep the sheet on the visible bottom edge, including when the keyboard pans the page. */
+  #effect-panel {
+    position: fixed !important;
+    position-anchor: none !important;
+    position-try-fallbacks: none !important;
+    inset: auto 0 max(0px, 100% - var(--picker-offset, 0px) - var(--picker-height, 100%)) !important;
+    margin: 0 auto !important;
+    transform: none !important;
+    width: 100%;
+    max-width: none;
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    border-inline: 0;
+    border-radius: 13px 13px 0 0;
+    padding-bottom: max(9px, env(safe-area-inset-bottom));
+    height: min(400px, var(--picker-height, 100dvh) - var(--top) - 8px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .effect-filter { flex: none; }
+  #effect-search { font-size: 16px; height: 44px; }
+  #effect-done { display: block; color: var(--accent); font-weight: 650; }
+  #effect-list { min-height: 0; max-height: none; touch-action: pan-y pinch-zoom; }
+  #effect-list ui-combobox-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #effect-list ui-combobox-item { padding: 6px; overflow-wrap: anywhere; }
+  #effect-list ui-combobox-item.sprite-card { padding: 55px 4px 6px; align-items: start; justify-content: center; text-align: center; }
+  #effect-list ui-combobox-item.sprite-card::before { inset: 4px auto auto 50%; transform: translateX(-50%); width: 24px; height: 48px; }
+}
 
 .tabs, .wrap-options { display: flex; gap: 4px; }
 .tabs { margin: 12px 0 0; padding: 3px; border-radius: 8px; background: #0c1310; }

@@ -38,7 +38,7 @@ export function mountPicker(effects, { choose, audition }) {
     const item = document.createElement('ui-combobox-item')
     item.setAttribute('value', String(id))
     item.setAttribute('label', name)
-    item.setAttribute('keywords', theme ? [category, '8bit pixel art', theme, keywords].join(' ') : category)
+    item.setAttribute('keywords', [category, theme && '8bit pixel art', theme, keywords].filter(Boolean).join(' '))
     if (theme) item.classList.add('sprite-card')
     if (id === drawingId) {
       item.style.setProperty('--thumb', 'linear-gradient(120deg,#d32668,#6a45c0,#00a597)')
@@ -56,6 +56,16 @@ export function mountPicker(effects, { choose, audition }) {
     groups.get(category).append(item)
   }
   list.replaceChildren(...groups.values())
+  const panel = document.getElementById('effect-panel')
+  const done = document.getElementById('effect-done')
+  done.onclick = () => root.api.setOpen(false)
+  // On iOS the keyboard can both shrink and pan the visible viewport.
+  const viewport = window.visualViewport
+  function fitPicker() {
+    if (!viewport) return
+    panel.style.setProperty('--picker-offset', viewport.offsetTop + 'px')
+    panel.style.setProperty('--picker-height', viewport.height + 'px')
+  }
   const shortcut = document.getElementById('show-characters')
   const search = document.getElementById('effect-search')
   // The SDK calls focus() during trigger presses, even without autofocus.
@@ -68,7 +78,7 @@ export function mountPicker(effects, { choose, audition }) {
   }, true)
   // WebKit can suppress the synthesized click after a combobox press.
   // Activate a completed single tap once, leaving drags and long presses alone.
-  for (const button of [trigger, shortcut]) {
+  for (const button of [trigger, shortcut, done]) {
     let start
     button.addEventListener('touchstart', event => {
       start = event.touches.length === 1 ? event.touches[0] : null
@@ -87,7 +97,6 @@ export function mountPicker(effects, { choose, audition }) {
     root.query = root.query === '8-bit' ? '' : '8-bit'
     syncShortcut()
     list.scrollTop = 0
-    if (document.activeElement === search) shortcut.focus({ preventScroll: true })
   }
   search.addEventListener('input', () => queueMicrotask(syncShortcut))
   // Commit through the controller so the search, highlight and scroll position
@@ -98,10 +107,15 @@ export function mountPicker(effects, { choose, audition }) {
     event.stopPropagation()
     root.api.setValue(item.getAttribute('value'))
   }
+  // Keep typing focus through a tap without blocking touch scrolling.
+  list.addEventListener('mousedown', event => {
+    if (document.activeElement === search && event.target.closest('ui-combobox-item')) event.preventDefault()
+  })
   list.addEventListener('click', event => {
     selectInPlace(event, event.target.closest('ui-combobox-item'))
   }, true)
-  document.getElementById('effect-panel').addEventListener('keydown', event => {
+  panel.addEventListener('keydown', event => {
+    if (event.target.closest('button')) return
     if (event.key === 'Enter' && !event.isComposing) {
       selectInPlace(event, list.querySelector('[data-highlighted]:not([hidden])'))
     }
@@ -114,8 +128,17 @@ export function mountPicker(effects, { choose, audition }) {
     else event.preventDefault()
   })
   root.addEventListener('openchange', ({ detail }) => {
-    if (detail.value) { root.query = ''; syncShortcut() }
-    else audition(null)
+    if (detail.value) {
+      fitPicker()
+      viewport?.addEventListener('resize', fitPicker)
+      viewport?.addEventListener('scroll', fitPicker)
+      root.query = ''
+      syncShortcut()
+    } else {
+      viewport?.removeEventListener('resize', fitPicker)
+      viewport?.removeEventListener('scroll', fitPicker)
+      audition(null)
+    }
   })
   root.addEventListener('highlight', ({ detail }) => {
     if (root.open) audition(names.has(detail.value) ? Number(detail.value) : null)
