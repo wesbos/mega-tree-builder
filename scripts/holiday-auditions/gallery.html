@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday picks · Mini Tree</title>
+<style>
+:root{color-scheme:dark;--bg:#0b191b;--text:#fff8e6;--lime:#c3f593;--line:#2a4242;--muted:#aac2bb;--panel:#142829;--red:#ff827f;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1470px;padding:22px 4vw 26px}
+button,input,select{font:inherit;color:inherit;outline-offset:4px}
+button,select{cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-weight:620;font-size:14px;min-height:41px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:border-color .15s,background .15s}
+button:hover,select:hover{border-color:#91b6a9}
+button:disabled{opacity:.45;cursor:default}
+h1,p,h2{margin:0}
+header,.bar,.tools,.actions,.setnav,.caption,.foot,.shortlist,footer,.view,.marker{display:flex;align-items:center}
+header,.bar,.foot,footer{justify-content:space-between}
+header{padding:0 0 18px;border-bottom:1px solid var(--line);gap:16px}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{width:53px;height:58px;flex:none}
+h1{font:700 clamp(28px,3.1vw,43px)/1 Georgia,serif;letter-spacing:-1.3px}
+.sub{font-size:13px;margin-top:7px;color:var(--muted)}
+.actions,.tools,.setnav{gap:8px}
+button.primary{background:var(--lime);border-color:var(--lime);color:#192c22}
+#picked[aria-pressed=true]{background:#553137;border-color:var(--red)}
+#picked svg{color:var(--red)}
+svg{display:block;flex-shrink:0}
+.bar{margin:15px 0;gap:12px;flex-wrap:wrap}
+.setnav select{font-size:16px;font-weight:670;padding:8px 9px}
+.square{width:41px;padding:0}
+.view{background:#081213;border:1px solid var(--line);padding:3px;border-radius:12px}
+.view button{padding:6px 12px;background:none;color:var(--muted);min-height:32px;border:none;border-radius:9px}
+.view button[aria-pressed=true]{background:#294746;color:#fff}
+.marker{font:600 12px ui-monospace,monospace;letter-spacing:.05em;color:var(--muted);margin-left:6px}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+article{border-radius:17px;overflow:hidden;border:1px solid var(--line);background:var(--panel);position:relative}
+article.chosen{border-color:var(--red);background:#35292b}
+.poster{padding:0;width:100%;background:radial-gradient(ellipse at 50% 65%,#0b1e23,#050e12 88%);border-radius:0;border:0;display:block;position:relative;height:clamp(205px,calc(50dvh - 180px),375px)}
+canvas{display:block;width:100%;height:100%;object-fit:contain}
+.tag{position:absolute;top:12px;left:12px;font:700 13px ui-monospace,monospace;color:#a1c6bf;letter-spacing:.05em}
+.like{position:absolute;top:6px;right:6px;width:38px;min-height:38px;border-radius:50%;border:0;background:#122327bf;padding:0;color:#d4e1da}
+.like:hover{background:#2c4546}
+.like[aria-pressed=true]{color:var(--red);background:#482b2e}
+[aria-pressed=true] .heart{fill:currentColor}
+.zoom{position:absolute;bottom:9px;right:9px;color:#a6c2bd;opacity:0}
+.poster:hover .zoom,.poster:focus-visible .zoom{opacity:1}
+.caption{padding:8px 14px;justify-content:center;text-align:center;min-height:50px;font-size:15px;line-height:1.12;font-weight:630;letter-spacing:-.2px;text-wrap:balance}
+.foot{gap:12px;padding-top:15px;flex-wrap:wrap}
+#pages{display:flex;gap:4px}
+#pages button{min-height:32px;min-width:32px;padding:5px 8px;font-size:13px;border-radius:9px;background:transparent;border-color:transparent;color:var(--muted)}
+#pages button:hover{border-color:var(--line)}
+#pages button[aria-current=true]{background:var(--lime);color:#13231b}
+.small{color:var(--muted);font-size:13px;line-height:1.5}
+#info{max-width:560px}
+.shortlist{gap:12px;margin-top:15px;background:#162e2e;border-radius:12px;padding:10px 14px;color:#d3efe1;flex-wrap:wrap}
+.shortlist input{flex:1;min-width:150px;background:none;border:0;font:14px ui-monospace,monospace}
+[hidden]{display:none!important}
+#empty{padding:100px 0;text-align:center}
+dialog{width:min(435px,96vw);background:var(--panel);color:var(--text);border-radius:22px;border:1px solid #365252;padding:0;overflow:hidden}
+dialog::backdrop{background:#020a0de8;backdrop-filter:blur(6px)}
+#big{height:min(60dvh,630px);background:#050e12}
+.dialogtop{display:flex;gap:10px;align-items:center;padding:12px}
+.dialogtop strong{flex:1;font-size:18px}
+#close{margin-left:auto}
+footer{padding:12px;gap:8px}
+#save{flex:1}
+#save[aria-pressed=true]{color:var(--red)}
+dialog p{padding:0 15px 16px;text-align:center}
+@media(max-width:1020px){body{padding:16px 2vw}#grid{gap:9px}.caption{font-size:14px}.sub{max-width:420px}.tag{left:8px;top:10px}.like{width:31px;min-height:31px}.logo{width:40px}}
+@media(max-width:830px){header{flex-wrap:wrap}.actions{width:100%}.actions button{flex:1}#grid{grid-template-columns:repeat(3,minmax(0,1fr))}.poster{height:270px}.sub{max-width:none}.marker{display:none}.bar{margin:12px 0}.foot{justify-content:center}}
+@media(max-width:560px){body{padding:14px 12px}.caption{padding:8px 6px}.logo{width:39px}.sub{font-size:12px}.setnav{width:100%}.setnav select{flex:1;min-width:0}.tools{width:100%;justify-content:space-between}header{gap:13px;padding-bottom:12px}#grid{grid-template-columns:repeat(2,minmax(0,1fr))}.poster{height:clamp(202px,59vw,295px)}.foot{justify-content:center}#pages{gap:1px;width:100%}#pages button{min-width:0;flex:1;padding:5px}.actions button{font-size:13px;padding:8px}article{border-radius:13px}}
+
+#tabs{display:flex;gap:6px}
+#tabs button[aria-current=true]{background:var(--lime);color:#14241d;border-color:var(--lime)}
+@media(min-width:831px){.setnav select{display:none}.setnav .square{display:none}}
+@media(max-width:830px){#tabs{display:none}}
+@media(max-width:1100px) and (min-width:831px){.poster{height:clamp(205px,32vw,340px)}}
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="heart" viewBox="0 0 24 24"><path class="heart" d="M12 21 3.5 12.5C-2.8 5.5 7-1 12 6.1 17-1 26.8 5.5 20.5 12.5Z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+</svg>
+<header>
+<div class="brand">
+<svg class="logo" viewBox="0 0 18 22" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#ffc83f" d="M8 0h2v2h2v1h-2v2H8V3H6V2h2Z"/>
+<path fill="#71d9a1" d="M8 5h2v2h2v2h2v2h-2v1h2v2h2v2h-2v1h2v2H2v-2h2v-1H2v-2h2v-2h2v-1H4V9h2V7h2Z"/>
+<path fill="#ff666a" d="M7 8h2v2H7zm4 5h2v2h-2zm-5 3h2v2H6Z"/><path fill="#fff3c1" d="M5 12h2v2H5zm6 5h2v2h-2zM8 19h2v3H8Z"/>
+</svg>
+<div><h1>Holiday picks</h1><p class="sub">30 animated Christmas, snow and New Year picks. Tap to enlarge or heart a favorite.</p></div>
+</div>
+<div class="actions"><button id="picked" aria-pressed="false"></button><button id="copy" class="primary">Copy picks</button></div>
+</header>
+<div class="shortlist" hidden id="short"><b>Your picks</b><input readonly id="numbers" aria-label="Your selected numbers"><span class="small" id="weight"></span></div>
+<div class="bar">
+<div class="setnav"><button class="square" id="back" aria-label="Previous collection"></button><select id="group" aria-label="Choose a collection"></select><button class="square" id="next" aria-label="Next collection"></button><div id="tabs"></div><span class="marker" id="range"></span></div>
+<div class="tools"><div class="view"><button id="flat" aria-pressed="true">Pixel view</button><button id="cone" aria-pressed="false">Tree view</button></div><button id="pause">Pause</button></div>
+</div>
+<main id="grid"></main>
+<p id="empty" hidden>No picks yet. Heart a few animations to compare them here.</p>
+<div class="foot"><nav id="pages" aria-label="Collections"></nav><p class="small" id="info">Use ← and → to browse. The 40 lights on the star play in sync with each loop.</p></div>
+<dialog id="detail">
+<div class="dialogtop"><span class="marker" id="number" style="display:block"></span><strong id="title"></strong><button id="close" class="square" aria-label="Close">✕</button></div>
+<canvas id="big" width="480" height="730"></canvas>
+<footer><button class="square" id="prevCard" aria-label="Previous animation"></button><button id="save"></button><button id="view">Tree view</button><button class="square" id="nextCard" aria-label="Next animation"></button></footer>
+<p id="description" class="small"></p>
+</dialog>
+<script>
+const {cards,groups,lights,palette}=/*ANIMATIONS*/
+const $=id=>document.getElementById(id)
+const icon=(id,flip=false)=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="transform:scaleX('+(flip?-1:1)+')"><use href="#'+id+'"/></svg>'
+const label=id=>String(id).padStart(2,'0')
+const key='mini-tree-seasonal-v1'
+let picks=new Set(),page=0,chosen=false,cone=false,paused=false,elapsed=0,opened=null,slots=[],saved=true
+try{picks=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{saved=false}
+const matching=()=>chosen?cards.filter(c=>picks.has(c.id)):cards
+const detail=$('detail')
+for(const c of cards)c.pixels=Uint8Array.from(atob(c.strip),v=>v.charCodeAt(0))
+function paint(canvas,c,force=false){
+  const t=(Math.floor(elapsed/c.delay)+c.peak+((c.id*7)%5)-2+24)%24
+  if(!force&&canvas._last===t)return
+  canvas._last=t
+  const ctx=canvas.getContext('2d')
+  const width=canvas.width,height=canvas.height
+  const top=height*.235, unit=(height*.73)/50
+  const a=t*341
+  ctx.clearRect(0,0,width,height)
+  // Use the same 40 vertex interpolations as the printable star.
+  const sx=height*.00068
+  function lamp(x,y,r,color){
+    ctx.fillStyle=color
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
+  }
+  ctx.shadowBlur=unit*1.4
+  for(let i=0;i<40;i++){
+    const color=palette[c.pixels[a+300+i]]
+    ctx.shadowColor=color
+    lamp(width/2+lights[i][0]*sx,height*.123-lights[i][1]*sx,unit*.68,color)
+  }
+  ctx.shadowBlur=0
+  if(cone){
+    for(let j=0;j<50;j++){
+      const radius=height*(.076+.164*j/49)
+      for(let i=0;i<12;i++){
+        const u=(i-6)*Math.PI/12
+        const v=c.pixels[a+Math.floor(j/2)*12+i]
+        const x=width/2+radius*Math.sin(u)
+        const y=top+j*unit
+        const color=v?palette[v]:'#173238'
+        if(v){
+          ctx.globalAlpha=.2;lamp(x,y,unit*1.14,color);ctx.globalAlpha=1
+        }
+        lamp(x,y,unit*.49,color)
+      }
+    }
+  }else{
+    const size=unit*1.79
+    for(let j=0;j<25;j++)for(let i=0;i<12;i++){
+      const v=c.pixels[a+j*12+i]
+      if(v===0)continue
+      ctx.fillStyle=palette[v]
+      const x=width/2+(i-6)*size,y=top+j*unit*2
+      ctx.fillRect(Math.floor(x),Math.floor(y),Math.ceil(size),Math.ceil(unit*2))
+    }
+  }
+}
+function redraw(){
+  slots.forEach(([el,c])=>paint(el,c,true))
+  if(opened)paint($('big'),opened,true)
+}
+function summary(){
+  $('picked').innerHTML=icon('heart')+' '+(chosen?'Show all':'Picks')+' ('+picks.size+')'
+  $('picked').setAttribute('aria-pressed',chosen)
+  $('copy').disabled=!picks.size
+  $('short').hidden=!picks.size
+  const ids=[...picks].sort((a,b)=>a-b)
+  $('numbers').value=ids.map(id=>'#'+label(id)).join(', ')
+  $('weight').textContent=saved?'Saved in this browser':'Copy before closing'
+  if(opened){
+    const on=picks.has(opened.id)
+    $('save').setAttribute('aria-pressed',on)
+    $('save').innerHTML=icon('heart')+(on?'Picked':'Pick')
+  }
+}
+function render(){
+  const all=matching(),count=Math.max(1,Math.ceil(all.length/10))
+  page=(page+count)%count
+  const batch=all.slice(page*10,page*10+10)
+  $('empty').hidden=!!batch.length
+  $('pages').innerHTML='';$('group').innerHTML=''
+  for(let i=0;i<count;i++){
+    const title=chosen?'Your picks · '+(i+1):String(i+1).padStart(2,'0')+'  '+groups[i]
+    $('group').add(new Option(title,i))
+    const btn=document.createElement('button')
+    btn.textContent=i+1;btn.title=title;btn.setAttribute('aria-current',i===page)
+    btn.onclick=()=>go(i)
+    $('pages').append(btn)
+  }
+  $('tabs').replaceChildren(...Array.from({length:count},(_,i)=>{
+    const el=document.createElement('button')
+    el.setAttribute('aria-current',page===i)
+    el.textContent=chosen?'Picks '+(i+1):groups[i]
+    el.onclick=()=>go(i)
+    return el
+  }))
+  $('group').value=page
+  $('back').disabled=$('next').disabled=count<2
+  $('range').textContent=batch.length?label(page*10+1)+' – '+label(page*10+batch.length)+' / '+all.length:''
+  $('grid').replaceChildren()
+  slots=batch.map(c=>{
+    const card=document.createElement('article')
+    card.className=picks.has(c.id)?'chosen':''
+    card.innerHTML='<button class="poster" aria-label="Enlarge '+c.name+'"><canvas width="360" height="548"></canvas><span class="tag">'+label(c.id)+'</span><span class="zoom">'+icon('zoom')+'</span></button><button class="like" aria-pressed="'+picks.has(c.id)+'" aria-label="Pick '+c.name+'">'+icon('heart')+'</button><div class="caption">'+c.name+'</div>'
+    card.querySelector('.poster').onclick=()=>show(c)
+    card.querySelector('.like').onclick=()=>toggle(c)
+    $('grid').append(card)
+    return [card.querySelector('canvas'),c]
+  })
+  summary();redraw()
+}
+function go(n){page=n;render();window.scrollTo(0,0)}
+function toggle(c){
+  if(picks.has(c.id))picks.delete(c.id);else picks.add(c.id)
+  try{localStorage.setItem(key,JSON.stringify([...picks]))}catch{saved=false}
+  if(chosen&&!opened&&picks.size===0)chosen=false
+  render()
+}
+function show(c){
+  opened=c
+  $('number').textContent='#'+label(c.id)
+  $('title').textContent=c.name
+  $('description').textContent=c.group+'  ·  '+(24*c.delay/1000).toFixed(2)+' s loop  ·  '+(c.bytes/1024).toFixed(1)+' KB tree GIF + star cues'
+  summary();paint($('big'),c,true)
+  if(!detail.open)detail.showModal()
+}
+function step(d){
+  if(!opened)return go(page+d)
+  const all=matching()
+  if(!all.length)return detail.close()
+  const i=all.indexOf(opened)
+  const index=i<0?0:(i+d+all.length)%all.length
+  show(all[index])
+  if(page!==Math.floor(index/10)){page=Math.floor(index/10);render()}
+}
+$('back').innerHTML=$('prevCard').innerHTML=icon('arrow',true)
+$('next').innerHTML=$('nextCard').innerHTML=icon('arrow')
+$('back').onclick=$('prevCard').onclick=()=>step(-1)
+$('next').onclick=$('nextCard').onclick=()=>step(1)
+$('group').onchange=e=>go(+e.target.value)
+$('picked').onclick=()=>{chosen=!chosen;go(0)}
+$('save').onclick=()=>toggle(opened)
+$('close').onclick=()=>detail.close()
+detail.onclose=()=>{opened=null;redraw()}
+detail.onclick=e=>{if(e.target===detail&&(e.clientX<detail.getBoundingClientRect().left||e.clientX>detail.getBoundingClientRect().right))detail.close()}
+function change(v){
+  cone=v;$('cone').setAttribute('aria-pressed',cone);$('flat').setAttribute('aria-pressed',!cone)
+  $('view').textContent=cone?'Pixel view':'Tree view';redraw()
+}
+$('cone').onclick=()=>change(true);$('flat').onclick=()=>change(false);$('view').onclick=()=>change(!cone)
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Play':'Pause'}
+$('copy').onclick=async()=>{
+  const text=$('numbers').value
+  let done=false
+  try{await navigator.clipboard.writeText(text);done=true}catch{
+    $('numbers').select();done=document.execCommand('copy')
+  }
+  $('copy').textContent=done?'Copied!':'Select & copy'
+  setTimeout(()=>$('copy').textContent='Copy picks',1600)
+}
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT'].includes(e.target.tagName))return
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('pause').click()}
+  if(opened&&e.key.toLowerCase()==='f')toggle(opened)
+})
+render()
+let last=performance.now()
+function tick(now){
+  if(!paused&&!document.hidden){
+    elapsed+=Math.min(160,now-last)
+    if(opened)paint($('big'),opened)
+    else slots.forEach(([el,c])=>paint(el,c))
+  }
+  last=now
+  requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+</script>
+</html>

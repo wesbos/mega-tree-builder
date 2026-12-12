@@ -1,3 +1,5 @@
+import { holidayPicks, holidaySimulation } from './holiday-picks.js'
+import { christmasFrames } from './christmas-patterns.js'
 import { logoFrames } from './logo-looks.js'
 import { characterFrames, characterLooks } from './characters/index.js'
 import { sproutFrames } from './sprout.js'
@@ -22,6 +24,13 @@ export const treeLooks = [
   { id: -12, name: 'Sprout the Green Monster', pattern: 'sprout', artwork: true, previewMs: 450 },
   { id: -13, name: 'OpenAI Blossom Orbit', pattern: 'openai-orbit', artwork: true, previewMs: 0 },
   { id: -14, name: 'Codex Cloud Orbit', pattern: 'codex-orbit', artwork: true, previewMs: 0 },
+  { id: -15, name: 'Christmas Sweater', pattern: 'sweater', artwork: true, previewMs: 420 },
+  { id: -16, name: 'Christmas Bells', pattern: 'bells', artwork: true, previewMs: 360 },
+  { id: -17, name: 'Christmas Lights', pattern: 'lights', previewMs: 390 },
+  { id: -18, name: 'Peppermint Pinwheel', pattern: 'peppermint', keywords: 'Christmas candy', previewMs: 260 },
+  ...holidayPicks.map(({ id, name, pattern, previewMs, number }) => ({
+    id, name, pattern, previewMs, artwork: true, keywords: 'Holiday picks #' + String(number).padStart(2, '0'),
+  })),
   ...characterLooks,
 ]
 
@@ -60,13 +69,14 @@ export function treeLookColor(pattern, heightRatio, angleRadians, timeMs = 0) {
 }
 
 export function treeLookSimulation(pattern, width, height, angle = 360, cues) {
+  if (pattern.startsWith('holiday-')) return holidaySimulation(pattern, width, height, angle)
   const pixels = new Uint8Array(width * height * 3)
   const shape = { strands: width, angle }
   const angles = Array.from({ length: width }, (_, x) => width === 1 ? 0 : strandAngle(shape, x))
   const prepare = pattern === 'sprout' ? sproutFrames(width, angle)
     : pattern === 'monster' ? monsterFrames(width, angle, cues)
     : pattern === 'grinch' ? grinchFrames(angle, cues)
-    : logoFrames(pattern, angles) ??
+    : christmasFrames(pattern, width, angle) ?? logoFrames(pattern, angles) ??
       characterFrames(pattern, width, angle) ?? holidayFrames(pattern, width, height)
   return {
     matrix: true,
