@@ -129,7 +129,7 @@ try {
   assert.equal(await page.locator('#effect-search').evaluate(el => document.activeElement === el), false)
   const characters = page.locator('#effect-list ui-combobox-item:visible')
   await page.waitForFunction(() => document.querySelectorAll('#effect-list ui-combobox-item:not([hidden])').length < 30, null, { timeout: 4000 })
-  assert.equal(await characters.count(), 16)
+  assert.equal(await characters.count(), 22)
   const snowman = page.locator('ui-combobox-item[value="-105"]')
   assert.equal(await snowman.textContent(), 'Abominable Snowman')
   await page.locator('#effect-search').fill('Yeti')

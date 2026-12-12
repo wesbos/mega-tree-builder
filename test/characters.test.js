@@ -9,7 +9,7 @@ const sim = (id, angle = 360, width = 24) => makeSimulation({ id, angle, width, 
 const key = frame => Buffer.from(frame).toString('base64')
 
 test('each character has a distinct animated pose and fits the front of a 24 × 50 tree', () => {
-  assert.equal(characters.length, 15)
+  assert.equal(characters.length, 21)
   const poses = new Set()
   for (const { id, name } of characters) {
     assert.ok(isArtwork(id))
@@ -34,11 +34,13 @@ test('each character has a distinct animated pose and fits the front of a 24 × 
   assert.equal(poses.size, characters.length)
 })
 
-test('Pixel Parade visits the entire cast once and loops every 90 seconds', () => {
+test('Pixel Parade visits the original cast once and loops every 90 seconds', () => {
   const parade = sim(-100)
   assert.ok(isArtwork(-100))
-  const cast = new Set(characters.map(({ id }) => key(sim(id).frame(320))))
-  for (let i = 0; i < characters.length; i++) assert.ok(cast.delete(key(parade.frame(6000 * i + 320))))
+  const classics = characters.filter(c => c.theme !== 'Christmas')
+  assert.equal(classics.length, 15)
+  const cast = new Set(classics.map(({ id }) => key(sim(id).frame(320))))
+  for (let i = 0; i < classics.length; i++) assert.ok(cast.delete(key(parade.frame(6000 * i + 320))))
   assert.equal(cast.size, 0)
   assert.equal(key(parade.frame(90320)), key(parade.frame(320)))
 })

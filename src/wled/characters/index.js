@@ -1,3 +1,4 @@
+import { christmas } from './christmas.js'
 import { winter } from './winter.js'
 import { forest } from './forest.js'
 import { cosmic } from './cosmic.js'
@@ -10,19 +11,21 @@ const collections = [
   { first: -101, theme: 'Winter', sprites: [...winter, yeti] },
   { first: -121, theme: 'Woodland', sprites: [...forest, trio] },
   { first: -141, theme: 'Space', sprites: [...cosmic, beetle] },
+  { first: -161, theme: 'Christmas', sprites: christmas },
 ]
 const cast = collections.flatMap(({ first, theme, sprites }) =>
   sprites.map((sprite, index) => ({ id: first - index, name: sprite.name, theme, sprite, index })))
-const parade = { id: -100, name: 'Pixel Parade', theme: 'All characters' }
+const parade = { id: -100, name: 'Pixel Parade', theme: 'Classic' }
 export const characterLooks = [parade, ...cast].map(({ id, name, theme, sprite }) =>
   ({
     id, name, theme, artwork: true, pattern: 'sprite' + id, keywords: sprite?.keywords,
-    previewMs: sprite ? 320 : 12320,
+    previewMs: sprite ? sprite.previewMs ?? 320 : 12320,
   }))
 
-// Interleave the collections so adjacent parade scenes have distinct palettes.
-const lineup = cast.slice().sort((a, b) => a.index - b.index)
+// Interleave the three classic collections to match the installed 90-second Pixel Parade.
+const lineup = cast.filter(actor => actor.theme !== 'Christmas').sort((a, b) => a.index - b.index)
 const sceneMs = 6000
+export const paradeScenes = lineup.map(({ id }) => ({ id, durationMs: sceneMs }))
 const byPattern = new Map(characterLooks.map((look, i) => [look.pattern, i ? [cast[i - 1]] : lineup]))
 
 export function characterFrames(pattern, width, angle) {
