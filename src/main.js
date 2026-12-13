@@ -277,7 +277,7 @@ function audition(id) {
     ? 'Strip detail · lights off'
     : id === null ? '' : effects.find(effect => effect.id === id).name
 }
-const syncPicker = mountPicker(sortedEffects, { choose: chooseEffect, audition })
+const syncPicker = mountPicker(sortedEffects, { choose: id => { chooseEffect(id); output?.commit() }, audition })
 
 function showPlaybackState() {
   const button = $('effect-pause')
@@ -306,19 +306,20 @@ function selectLighting() {
   showPlaybackState()
   $('effect-text-row').hidden = !effect || effect.id !== 122
   $('effect-file-row').hidden = !effect || effect.id !== 53
-  $('lyric-row').hidden = !effect || ![-8, -11].includes(effect.id)
+  const singing = [-8, -11].includes(effect?.id)
+  $('lyric-row').hidden = !singing
   $('artwork-row').hidden = !isArtwork(effect?.id) || effect?.id === drawingId
   showRotation()
   $('face-demo').hidden = !lyricCues
   const notes = {
     [drawingId]: output ? 'Draw to edit · Use WLED to control streaming' : 'Draw to edit',
-    [-11]: lyricCues ? lyricCues.length + (lyricCues.length === 1 ? ' mouth cue' : ' mouth cues') + ' · looping' : 'Silent demo · add xLights mouth cues',
     53: imageBytes ? '' : 'Sample GIF',
     77: 'DNA source segment',
     219: '10 s · red to green',
   }
   $('effect-note').textContent = effect ? [
     effect.audio ? 'Simulated audio' : '',
+    singing && (lyricCues ? lyricCues.length + (lyricCues.length === 1 ? ' mouth cue' : ' mouth cues') + ' · looping' : 'Silent demo · add xLights mouth cues'),
     effect.id === -100 ? 'Next character every 6 seconds' : notes[effect.id] || '',
   ].filter(Boolean).join(' · ') : ''
   document.querySelectorAll('[data-pattern]').forEach(b =>
@@ -341,8 +342,8 @@ function stepEffect(direction) {
     (i + direction + sortedEffects.length) % sortedEffects.length
   chooseEffect(sortedEffects[index].id)
 }
-$('effect-back').onclick = () => stepEffect(-1)
-$('effect-next').onclick = () => stepEffect(1)
+$('effect-back').onclick = () => { stepEffect(-1); output?.commit() }
+$('effect-next').onclick = () => { stepEffect(1); output?.commit() }
 $('effect-pause').onclick = () => {
   effectPaused = !effectPaused
   output?.pause(effectPaused)
@@ -831,6 +832,7 @@ document.querySelectorAll('[data-pattern]').forEach(
       pattern = b.dataset.pattern
       effectPaused = false
       selectLighting()
+      output?.commit()
       refresh('pattern')
     }),
 )

@@ -259,8 +259,9 @@ dialog::backdrop { background: #03090683; }
 #wled-device { padding-bottom: 10px; border-bottom: 1px solid var(--edge); white-space: pre-line; }
 #wled-link { display: inline-block; color: var(--accent); padding: 8px 0; font-size: 14px; }
 #wled-refresh { color: var(--accent); padding: 4px; }
-#wled-target { display: flex; align-items: center; gap: 5px; }
-#wled-target input { margin: 0; }
+#wled-auto-row { min-height: 38px; cursor: pointer; }
+#wled-auto-row, #wled-target { display: flex; align-items: center; gap: 5px; }
+#wled-auto-row input, #wled-target input { margin: 0; }
 .wled-actions { display: flex; gap: 7px; margin-top: 12px; }
 .wled-actions button { flex: 1; font-weight: 600; border-radius: 8px; padding: 10px 4px; background: #31493b; }
 #wled-send, #wled-send[hidden] + #wled-stream { color: #132d1c; background: var(--accent); }
