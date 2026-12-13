@@ -16,7 +16,7 @@ self.onmessage = async ({ data }) => {
         : makeSimulation(settings)
     }
     const rgb = sim.frame(data.time).slice()
-    self.postMessage({ rgb, matrix: sim.matrix }, [rgb.buffer])
+    self.postMessage({ rgb, matrix: sim.matrix, star: sim.star }, [rgb.buffer])
   } catch (error) {
     self.postMessage({ error: error.message })
   }

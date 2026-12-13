@@ -10,3 +10,4 @@ dist-phone/
 .env
 .env.*
 !.env.example
+dist-gifs/

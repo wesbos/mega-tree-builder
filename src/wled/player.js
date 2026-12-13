@@ -33,7 +33,7 @@ export function createPlayer(onError) {
     function paint(data) {
       offsets ??= frameOffsets(strands, rows, skip, layout, data.matrix,
         previewShift(settings.id, shift, strands, settings.angle))
-      draw(data.rgb, offsets)
+      draw(data.rgb, offsets, data.star)
     }
     if (settings.drawing) {
       latest = { matrix: true, rgb: settings.drawing.rgb }

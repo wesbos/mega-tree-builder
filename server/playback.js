@@ -27,7 +27,7 @@ export function createPlayback(send, clock = Date.now) {
         if (!s.paused) s.time += Math.min(150, now - s.last)
         s.last = now
         s.rgb = s.sim.frame(s.time)
-        s.frame = liveFrame(s.device, s.rgb, s.sim.matrix, s.shift)
+        s.frame = liveFrame(s.device, s.rgb, s.sim.matrix, s.shift, s.sim.star)
       }
       await send(s.frame)
     } catch (error) {
@@ -70,7 +70,7 @@ export function createPlayback(send, clock = Date.now) {
         if (s.paused !== paused) s.last = clock()
         s.paused = !!(paused || staticPattern)
         s.shift = shift
-        if (s.rgb) s.frame = liveFrame(s.device, s.rgb, s.sim.matrix, shift)
+        if (s.rgb) s.frame = liveFrame(s.device, s.rgb, s.sim.matrix, shift, s.sim.star)
       } else if (path !== '/keepalive') throw Error('Unknown playback command.')
       s.until = clock() + 45000
     },

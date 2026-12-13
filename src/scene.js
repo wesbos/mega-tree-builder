@@ -753,7 +753,7 @@ export function createPreview(container, personEnabled, onEffectError) {
       }
       const bulb = lamps.instanceColor
       const halo = glowGeo.attributes.color
-      engine.start({ ...settings, angle: p.angle }, p.strands, m.perStrand, skip, (rgb, offsets) => {
+      engine.start({ ...settings, angle: p.angle }, p.strands, m.perStrand, skip, (rgb, offsets, star) => {
         if (engine === player && sampleSettings) return
         let red = 0, green = 0, blue = 0
         for (let n = 0; n < offsets.length; n++) {
@@ -764,6 +764,14 @@ export function createPreview(container, personEnabled, onEffectError) {
           red += r
           green += g
           blue += b
+        }
+        if (p.star) {
+          for (let j = 0; j < p.starPixels; j++) {
+            const i = 3 * Math.floor(j * 40 / p.starPixels)
+            const r = linear[star?.[i] ?? 255], g = linear[star?.[i + 1] ?? 206], b = linear[star?.[i + 2] ?? 121]
+            bulb.setXYZ(offsets.length + j, r, g, b)
+            halo.setXYZ(offsets.length + j, r, g, b)
+          }
         }
         bulb.needsUpdate = halo.needsUpdate = true
         spillColor.setRGB(red / offsets.length, green / offsets.length, blue / offsets.length)

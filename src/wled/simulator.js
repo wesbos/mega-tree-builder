@@ -3,6 +3,41 @@ import { GifReader } from 'omggif'
 import { effects } from './catalog.js'
 import { effectColors } from './output.js'
 import { treeLooks, treeLookSimulation } from './tree-looks.js'
+import { gifLibrary, pixelParade } from './gif-library.js'
+
+// The controller runs a separate effect on the 40 pixels around the star.
+// For Pixel Parade, switch effects at the same boundaries as the character GIFs.
+function withStar(tree, id) {
+  if (tree.star) return tree // Holiday previews already have a per-pixel track.
+  const parade = id === pixelParade.id
+  const gif = gifLibrary.find(g => g.id === id)
+  if (!parade && !gif) return tree
+  const { ps, dur } = pixelParade.playlist
+  const total = dur.reduce((sum, duration) => sum + duration, 0) * 100
+  const star = new Uint8Array(40 * 3)
+  let current, sim, lastTime = -1
+  return {
+    matrix: true, star,
+    frame(time) {
+      let scene = gif, elapsed = time
+      if (parade) {
+        elapsed %= total
+        let i = 0
+        while (elapsed >= dur[i] * 100) elapsed -= dur[i++] * 100
+        scene = gifLibrary.find(g => g.preset === ps[i])
+      }
+      if (current !== scene || elapsed < lastTime) {
+        current = scene
+        const { fx, sx, ix, col } = scene.star
+        sim = createEffectSim(fx, { width: 40, height: 1, length: 40, sx, ix, pal: 0, colors: col })
+      }
+      const colors = sim.frame(elapsed)
+      for (let i = 0; i < colors.length; i++) star.set(colors[i], i * 3)
+      lastTime = elapsed
+      return tree.frame(time)
+    },
+  }
+}
 
 function gifFrame(bytes, width, height) {
   const gif = new GifReader(new Uint8Array(bytes))
@@ -60,7 +95,7 @@ function scrollingText(text, width, height) {
 
 export function makeSimulation({ id, width, height, length, text, gif, angle, cues }) {
   const look = treeLooks.find(look => look.id === id)
-  if (look) return treeLookSimulation(look.pattern, width, height, angle, cues)
+  if (look) return withStar(treeLookSimulation(look.pattern, width, height, angle, cues), id)
   if (id === 53) return { matrix: true, frame: gifFrame(gif, width, height) }
   if (id === 122) return { matrix: true, frame: scrollingText(text || 'MERRY CHRISTMAS', width, height) }
   if (id === 219) {
