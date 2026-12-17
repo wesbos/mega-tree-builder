@@ -170,6 +170,9 @@
               <small>47.77″ tall · 31.85″ base · 10″ top</small>
               <small>24 × 50 pixels + 40 in the star · 1,240 total</small>
             </button>
+            <button type="button" id="watch-build" aria-haspopup="dialog" aria-controls="build-video">
+              <i data-lucide="play"></i> Watch how I built it
+            </button>
             <section>
               <div class="pair">
                 <div class="single">
@@ -266,6 +269,14 @@
 
       </aside>
     </main>
+    <dialog id="build-video" aria-labelledby="video-title">
+      <form method="dialog" class="dialog-head">
+        <h2 id="video-title">I Built a Mini Mega Tree with 1,240 LEDs</h2>
+        <button class="plain-icon" aria-label="Close video">×</button>
+      </form>
+      <iframe title="Mini Mega Tree build video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <a href="https://www.youtube.com/watch?v=vd8k71CLs4o" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+    </dialog>
     <dialog id="frame-dialog" aria-labelledby="frame-title">
       <div class="dialog-head"><h2 id="frame-title">Printable EMT frame</h2><button type="button" class="plain-icon" id="frame-close" aria-label="Close frame kit">×</button></div>
 

@@ -330,6 +330,11 @@ dialog::backdrop { background: #03090683; }
 #my-tree[aria-pressed=true] { background: #2c4133; border-color: var(--accent); }
 #my-tree[aria-pressed=true] strong::before { content: '✓ '; color: var(--accent); }
 #my-tree small { grid-column: 1 / -1; }
+#watch-build, #build-video a { color: var(--accent); font-size: 13px; }
+#watch-build { width: 100%; padding: 10px; }
+#watch-build svg { margin-right: 4px; }
+#build-video { width: min(94vw, 900px); }
+#build-video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; margin-bottom: 10px; }
 #my-tree span, #my-tree small { font-size: 12px; color: var(--muted); }
 
 #brightness-sync { font-size: 11px; color: var(--muted); white-space: nowrap; }

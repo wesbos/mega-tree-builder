@@ -2,6 +2,12 @@
 
 A local Three.js visualizer and calculator for straight-strand mini and mega trees.
 
+[![Watch Wes build a Mini Mega Tree with 1,240 LEDs on YouTube](docs/mini-mega-tree.jpg)](https://www.youtube.com/watch?v=vd8k71CLs4o)
+
+**[Watch the build on YouTube](https://www.youtube.com/watch?v=vd8k71CLs4o)** · [Try Mega Tree Builder](https://megatree.wesbos.com/)
+
+## Run locally
+
 Use Node.js 22.18 or newer. Run `npm ci` and `npm run dev`. Vite prints the local URL. Use `npm test` to check the calculations or `npm run build` to generate a static site in `dist/`. The scene and its assets are served locally.
 
 Drag to orbit, scroll to zoom, or right-drag to pan. The magnifier switches to an unlit close-up of the mounting strip. The build is saved in this browser. **Export build** downloads a text cut list and power estimate.

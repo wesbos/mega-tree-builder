@@ -587,6 +587,14 @@ $('person').oninput = (e) => {
   save()
 }
 
+const buildVideo = $('build-video')
+const videoPlayer = buildVideo.querySelector('iframe')
+$('watch-build').onclick = () => {
+  buildVideo.showModal()
+  videoPlayer.src = 'https://www.youtube-nocookie.com/embed/vd8k71CLs4o?autoplay=1'
+}
+buildVideo.onclose = () => videoPlayer.removeAttribute('src')
+
 const installedSize = ['height', 'base', 'top', 'angle', 'strands', 'pitch', 'star', 'starWidth', 'starPixels', 'pixelsPerString', 'stringsPerRun']
 $('my-tree').onclick = () => {
   for (const key of installedSize) {
